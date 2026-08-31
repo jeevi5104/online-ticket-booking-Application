@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bookings & Cancellations — TicketHub</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .page-hero { background:linear-gradient(135deg,var(--dark) 0%,var(--dark-3) 60%,rgba(249,115,22,.15) 100%);color:#fff;padding:100px 0 56px; }
+    .page-hero h1 { font-size:2.2rem;font-weight:800;margin-bottom:8px; }
+    .page-hero p { color:rgba(255,255,255,.6);font-size:.95rem;max-width:480px; }
+    .booking-card { background:var(--white);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px;transition:box-shadow var(--transition); }
+    .booking-card:hover { box-shadow:var(--shadow-md); }
+    .booking-card-header { background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);padding:16px 24px;display:flex;align-items:center;justify-content:space-between; }
+    .booking-card-header.cancelled { background:linear-gradient(135deg,#6b7280 0%,#4b5563 100%); }
+    .booking-number-badge { font-family:var(--font-mono);font-size:.9rem;font-weight:700;color:#fff;letter-spacing:1px; }
+    .booking-card-body { padding:20px 24px; }
+    .booking-detail-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:16px; }
+    .booking-detail-item .bdi-label { font-size:.73rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px; }
+    .booking-detail-item .bdi-val { font-size:.9rem;font-weight:600; }
+    .booking-card-footer { padding:14px 24px;background:var(--light-2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px; }
+    .refund-policy-card { background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden; }
+    .refund-policy-row { display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--border);font-size:.88rem; }
+    .refund-policy-row:last-child { border-bottom:none; }
+    .refund-policy-row .days { font-weight:600; }
+    .refund-policy-row .pct { font-weight:700; }
+    .refund-policy-row .pct.full { color:var(--success); }
+    .refund-policy-row .pct.partial { color:var(--warning); }
+    .refund-policy-row .pct.none { color:var(--danger); }
+    .lookup-box { background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:28px;box-shadow:var(--shadow); }
+    .step-pill { display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:600; }
+    .pill-1 { background:rgba(108,59,250,.1);color:var(--primary); }
+    .pill-2 { background:rgba(34,197,94,.1);color:var(--success); }
+    .pill-3 { background:rgba(239,68,68,.1);color:var(--danger); }
+    .cancel-confirm-box { background:var(--light-2);border-radius:var(--radius);padding:20px;margin-bottom:16px; }
+    .refund-breakdown { display:flex;flex-direction:column;gap:8px;margin-top:12px; }
+    .rb-row { display:flex;justify-content:space-between;font-size:.88rem;padding:6px 0;border-bottom:1px dashed var(--border); }
+    .rb-row:last-child { border-bottom:none;font-weight:700;font-size:.95rem; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container">
+    <a class="nav-logo" href="../index.html">
+      <div class="nav-logo-icon">🎭</div>
+      <span class="nav-logo-text">Ticket<span>Hub</span></span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="../index.html">Browse Events</a>
+      <a class="nav-link" href="support.html">Support</a>
+      <a class="nav-link active" href="cancellation.html">My Bookings</a>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-notif" title="Notifications">🔔<span class="notif-count" id="notif-count">0</span></button>
+      <a class="btn-portal" href="portal.html">Work Portal</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<div class="page-hero">
+  <div class="container">
+    <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(249,115,22,.2);border:1px solid rgba(249,115,22,.4);color:#fdba74;padding:6px 16px;border-radius:20px;font-size:.82rem;font-weight:600;margin-bottom:16px;">🎟 My Bookings</div>
+    <h1>Manage Your Bookings</h1>
+    <p>View, modify, or cancel your ticket bookings. Track refund status and download your tickets.</p>
+    <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;">
+      <div style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:var(--radius);padding:12px 20px;display:flex;gap:10px;align-items:center;">
+        <input type="text" id="lookup-email" placeholder="Enter your email..." style="background:transparent;border:none;outline:none;color:#fff;font-size:.9rem;width:220px;" class="form-control-hero">
+        <span style="color:rgba(255,255,255,.3);">|</span>
+        <input type="text" id="lookup-booking" placeholder="Booking # (optional)" style="background:transparent;border:none;outline:none;color:#fff;font-size:.9rem;width:200px;">
+        <button class="btn btn-primary btn-sm" onclick="lookupMyBookings()">Find Bookings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section-sm">
+  <div class="container">
+    <div class="grid-2" style="gap:32px;align-items:start;">
+
+      <!-- Left: Bookings List -->
+      <div>
+        <!-- Status Tabs -->
+        <div class="tabs" id="booking-tabs">
+          <button class="tab active" onclick="filterBookings('all',this)">All Bookings</button>
+          <button class="tab" onclick="filterBookings('Confirmed',this)">Confirmed</button>
+          <button class="tab" onclick="filterBookings('Cancelled',this)">Cancelled</button>
+        </div>
+
+        <!-- Demo Notice -->
+        <div class="alert alert-info mb-16">
+          <span class="alert-icon">ℹ</span>
+          <span>Showing all bookings for demo purposes. In production, only bookings for your email address would appear.</span>
+        </div>
+
+        <div id="bookings-list"></div>
+      </div>
+
+      <!-- Right: Policy & Refund Info -->
+      <div>
+        <!-- Cancellation Policy -->
+        <div class="card mb-20">
+          <div class="card-header">
+            <h3 style="font-size:.95rem;font-weight:700;">📋 Cancellation Policy</h3>
+          </div>
+          <div class="refund-policy-card" style="border:none;border-radius:0;">
+            <div class="refund-policy-row">
+              <span class="days">More than 7 days before event</span>
+              <span class="pct full">100% Refund</span>
+            </div>
+            <div class="refund-policy-row">
+              <span class="days">3–7 days before event</span>
+              <span class="pct partial">80% Refund</span>
+            </div>
+            <div class="refund-policy-row">
+              <span class="days">1–3 days before event</span>
+              <span class="pct partial">50% Refund</span>
+            </div>
+            <div class="refund-policy-row">
+              <span class="days">Less than 1 day before</span>
+              <span class="pct none">No Refund</span>
+            </div>
+            <div class="refund-policy-row">
+              <span class="days">After event date</span>
+              <span class="pct none">Not Eligible</span>
+            </div>
+          </div>
+          <div class="card-footer" style="font-size:.8rem;color:var(--muted);">
+            Refunds are processed to the original payment method within 5–7 business days.
+          </div>
+        </div>
+
+        <!-- How Cancellation Works -->
+        <div class="card mb-20">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">How Cancellation Works</h3></div>
+          <div class="card-body">
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div style="width:28px;height:28px;border-radius:50%;background:var(--primary-light);color:var(--primary);font-size:.78rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">1</div>
+                <div><p style="font-weight:600;font-size:.88rem;">Request Cancellation</p><p style="font-size:.82rem;color:var(--muted);">Click "Cancel Booking" on your confirmed booking.</p></div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div style="width:28px;height:28px;border-radius:50%;background:var(--primary-light);color:var(--primary);font-size:.78rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">2</div>
+                <div><p style="font-weight:600;font-size:.88rem;">Review Refund Amount</p><p style="font-size:.82rem;color:var(--muted);">See exactly how much you'll receive based on cancellation policy.</p></div>
+              </div>
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div style="width:28px;height:28px;border-radius:50%;background:var(--primary-light);color:var(--primary);font-size:.78rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">3</div>
+                <div><p style="font-weight:600;font-size:.88rem;">Confirm & Refund Processed</p><p style="font-size:.82rem;color:var(--muted);">Confirm to proceed. Refund is issued to your original payment method.</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Refund Records -->
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">💳 My Refunds</h3></div>
+          <div id="refund-records">
+            <div class="empty-state" style="padding:32px;"><div class="empty-icon">💳</div><p class="empty-title">No refunds</p></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© 2026 TicketHub. All rights reserved.</span>
+      <div style="display:flex;gap:16px;">
+        <a href="../index.html" style="color:rgba(255,255,255,.4);">Home</a>
+        <a href="support.html" style="color:rgba(255,255,255,.4);">Support</a>
+        <a href="portal.html" style="color:rgba(255,255,255,.4);">Work Portal</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="../js/data.js"></script>
+<script src="../js/app.js"></script>
+<script>
+let activeStatusFilter = "all";
+
+function statusBadge(status) {
+  const map = { Confirmed:"badge-success", Cancelled:"badge-danger", Pending:"badge-warning" };
+  return `<span class="badge ${map[status]||'badge-default'}">${escHtml(status)}</span>`;
+}
+
+function renderBookings(list) {
+  const el = document.getElementById("bookings-list");
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🎟</div><p class="empty-title">No bookings found</p><p class="empty-msg">Try a different filter or browse events to book.</p><a class="btn btn-primary mt-16" href="../index.html">Browse Events</a></div>`;
+    return;
+  }
+  el.innerHTML = list.map(b => {
+    const ev = getEventById(b.eventId);
+    const sch = getScheduleById(b.scheduleId);
+    const venue = ev ? getVenueById(ev.venueId) : null;
+    const pay = getPaymentByBooking(b.bookingNumber);
+    const catEmoji = { movie:"🎬", concert:"🎵", sports:"🏆", cultural:"🎭" };
+    const emoji = catEmoji[ev?.category] || "🎟";
+    const isCancelled = b.bookingStatus === "Cancelled";
+    return `
+      <div class="booking-card">
+        <div class="booking-card-header ${isCancelled ? 'cancelled' : ''}">
+          <div>
+            <span class="booking-number-badge">${escHtml(b.bookingNumber)}</span>
+            <p style="font-size:.75rem;color:rgba(255,255,255,.6);margin-top:3px;">${formatDateTime(b.createdAt)}</p>
+          </div>
+          ${statusBadge(b.bookingStatus)}
+        </div>
+        <div class="booking-card-body">
+          <div style="display:flex;align-items:flex-start;gap:16px;margin-bottom:16px;">
+            <div style="width:48px;height:48px;border-radius:var(--radius-sm);background:var(--primary-light);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0;">${emoji}</div>
+            <div style="flex:1;">
+              <h4 style="font-size:1rem;font-weight:700;margin-bottom:4px;">${escHtml(ev?.eventName||"—")}</h4>
+              <p style="font-size:.82rem;color:var(--muted);">${escHtml(ev?.eventType||"")} · ${escHtml(venue?.venueName||"")}${venue?.city ? ", " + venue.city : ""}</p>
+            </div>
+          </div>
+          <div class="booking-detail-grid">
+            <div class="booking-detail-item">
+              <div class="bdi-label">Date & Time</div>
+              <div class="bdi-val">${sch ? formatDateShort(sch.date) : "—"} ${sch ? formatTime(sch.time) : ""}</div>
+            </div>
+            <div class="booking-detail-item">
+              <div class="bdi-label">Ticket Type</div>
+              <div class="bdi-val">${escHtml(b.ticketType||"—")}</div>
+            </div>
+            <div class="booking-detail-item">
+              <div class="bdi-label">Seats</div>
+              <div class="bdi-val">${(b.selectedSeats||[]).join(", ")||"—"}</div>
+            </div>
+            <div class="booking-detail-item">
+              <div class="bdi-label">Quantity</div>
+              <div class="bdi-val">${b.ticketQuantity} Ticket${b.ticketQuantity > 1 ? "s" : ""}</div>
+            </div>
+            <div class="booking-detail-item">
+              <div class="bdi-label">Total Paid</div>
+              <div class="bdi-val" style="color:var(--primary);">${formatCurrency(b.totalAmount)}</div>
+            </div>
+            <div class="booking-detail-item">
+              <div class="bdi-label">Payment</div>
+              <div class="bdi-val">${pay ? escHtml(pay.paymentMethod) : "—"}</div>
+            </div>
+          </div>
+          ${b.discountCode ? `<div class="alert alert-success" style="padding:8px 14px;font-size:.82rem;"><span>🏷 Promo applied: <strong>${escHtml(b.discountCode)}</strong> — saved ${formatCurrency(b.discountAmount)}</span></div>` : ""}
+          ${isCancelled && b.refundId ? `<div class="alert alert-info" style="padding:8px 14px;font-size:.82rem;margin-top:8px;"><span>↩ Refund issued — ${escHtml(b.refundId)}</span></div>` : ""}
+        </div>
+        <div class="booking-card-footer">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="viewBookingTicket('${b.bookingNumber}')">🎟 View Ticket</button>
+            ${!isCancelled ? `<button class="btn btn-ghost btn-sm" onclick="openModifyModal('${b.bookingNumber}')">✏ Modify</button>` : ""}
+            <a class="btn btn-ghost btn-sm" href="support.html?booking=${escHtml(b.bookingNumber)}">🎧 Get Help</a>
+          </div>
+          ${!isCancelled
+            ? `<button class="btn btn-danger btn-sm" onclick="openCancelModal('${b.bookingNumber}')">❌ Cancel Booking</button>`
+            : `<span style="font-size:.82rem;color:var(--muted);">Cancelled on ${b.cancelledAt ? formatDateShort(b.cancelledAt) : "—"}</span>`
+          }
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function filterBookings(status, el) {
+  activeStatusFilter = status;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  if (el) el.classList.add("active");
+  const list = status === "all" ? bookings : bookings.filter(b => b.bookingStatus === status);
+  renderBookings(list);
+}
+
+function lookupMyBookings() {
+  const email = (document.getElementById("lookup-email")?.value || "").trim().toLowerCase();
+  const bookingNum = (document.getElementById("lookup-booking")?.value || "").trim().toUpperCase();
+  let list = [...bookings];
+  if (email) list = list.filter(b => (b.attendee?.email||"").toLowerCase() === email);
+  if (bookingNum) list = list.filter(b => b.bookingNumber === bookingNum);
+  if (!list.length) showToast("No bookings found. Try different search terms.", "warning");
+  else showToast(`Found ${list.length} booking(s).`, "success");
+  renderBookings(list);
+}
+
+// ── Cancellation Modal ────────────────────────────────────────
+function openCancelModal(bookingNumber) {
+  const b = getBookingByNumber(bookingNumber);
+  if (!b) return;
+  const ev = getEventById(b.eventId);
+  const sch = getScheduleById(b.scheduleId);
+  const refundCalc = calculateRefundAmount(b);
+
+  if (!refundCalc.eligible) {
+    openModal("Cannot Cancel Booking", `
+      <div class="alert alert-danger"><span class="alert-icon">❌</span><span>${escHtml(refundCalc.reason)}</span></div>
+      <p style="font-size:.88rem;color:var(--muted);margin-top:12px;">This booking is no longer eligible for cancellation. For assistance, please contact our support team.</p>`,
+      `<button class="btn btn-ghost" onclick="closeModal()">Close</button>
+       <a class="btn btn-outline" href="support.html">Contact Support</a>`
+    );
+    return;
+  }
+
+  openModal("Cancel Booking", `
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="cancel-confirm-box">
+        <p style="font-weight:700;margin-bottom:4px;">${escHtml(ev?.eventName||"—")}</p>
+        <p style="font-size:.85rem;color:var(--muted);">${sch ? formatDate(sch.date) + " · " + formatTime(sch.time) : ""}</p>
+        <p style="font-size:.85rem;color:var(--muted);">Booking: <code>${escHtml(bookingNumber)}</code></p>
+      </div>
+      <div class="alert alert-warning"><span class="alert-icon">⚠</span><span>Event is <strong>${refundCalc.daysUntil} day(s)</strong> away.</span></div>
+      <div class="refund-breakdown">
+        <div class="rb-row"><span style="color:var(--muted);">Total Paid</span><span>${formatCurrency(b.totalAmount)}</span></div>
+        ${refundCalc.deduction > 0 ? `<div class="rb-row"><span style="color:var(--muted);">Cancellation Fee (${refundCalc.deduction}%)</span><span style="color:var(--danger);">−${formatCurrency(b.totalAmount * refundCalc.deduction / 100)}</span></div>` : ""}
+        <div class="rb-row"><span>Refund Amount (${refundCalc.refundPct}%)</span><span style="color:var(--success);">${formatCurrency(refundCalc.refundAmount)}</span></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Reason for Cancellation</label>
+        <select class="form-control" id="cancel-reason">
+          <option value="Change of plans">Change of plans</option>
+          <option value="Unable to attend">Unable to attend</option>
+          <option value="Health issue">Health issue</option>
+          <option value="Travel issue">Travel issue</option>
+          <option value="Event rescheduled">Event rescheduled</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <p style="font-size:.8rem;color:var(--muted);">Refund will be processed to your original payment method within 5–7 business days.</p>
+    </div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Keep Booking</button>
+     <button class="btn btn-danger" onclick="confirmCancellation('${bookingNumber}', ${refundCalc.refundAmount}, ${refundCalc.deduction})">Confirm Cancellation</button>`
+  );
+}
+
+function confirmCancellation(bookingNumber, refundAmount, deductionPct) {
+  const b = bookings.find(b => b.bookingNumber === bookingNumber);
+  if (!b) return;
+  const reason = document.getElementById("cancel-reason")?.value || "Customer requested cancellation";
+  b.bookingStatus = "Cancelled";
+  b.cancelledAt = new Date().toISOString();
+  // Update payment
+  const pay = payments.find(p => p.bookingNumber === bookingNumber);
+  if (pay) pay.paymentStatus = "Refunded";
+  // Create refund record
+  const refundId = generateId("REF");
+  b.refundId = refundId;
+  const newRefund = {
+    refundId, bookingNumber,
+    originalAmount: b.totalAmount,
+    refundAmount, deductionPercentage: deductionPct,
+    refundStatus: "Processing",
+    refundDate: new Date().toISOString(),
+    refundMethod: pay?.paymentMethod || "Original Payment Method",
+    reason
+  };
+  refunds.push(newRefund);
+  closeModal();
+  showToast(`Booking ${bookingNumber} cancelled. Refund of ${formatCurrency(refundAmount)} is being processed.`, "success", 7000);
+  renderBookings(activeStatusFilter === "all" ? bookings : bookings.filter(bk => bk.bookingStatus === activeStatusFilter));
+  renderRefundRecords();
+}
+
+// ── View Ticket Modal ─────────────────────────────────────────
+function viewBookingTicket(bookingNumber) {
+  const b = getBookingByNumber(bookingNumber);
+  if (!b) return;
+  const ev = getEventById(b.eventId);
+  const sch = getScheduleById(b.scheduleId);
+  const venue = ev ? getVenueById(ev.venueId) : null;
+  openModal(`Ticket — ${bookingNumber}`, `
+    <div style="background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:var(--radius);padding:20px;color:#fff;margin-bottom:16px;">
+      <p style="font-size:.75rem;opacity:.7;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">Event Ticket</p>
+      <h3 style="font-size:1.1rem;font-weight:800;">${escHtml(ev?.eventName||"—")}</h3>
+      <p style="font-size:.82rem;opacity:.7;margin-top:6px;">${sch ? formatDate(sch.date) + " · " + formatTime(sch.time) : ""}</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;font-size:.88rem;">
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--border);"><span style="color:var(--muted);">Venue</span><span style="font-weight:600;">${escHtml(venue?.venueName||"—")}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--border);"><span style="color:var(--muted);">Ticket Type</span><span style="font-weight:600;">${escHtml(b.ticketType)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--border);"><span style="color:var(--muted);">Seats</span><span style="font-weight:600;">${(b.selectedSeats||[]).join(", ")||"—"}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--border);"><span style="color:var(--muted);">Attendee</span><span style="font-weight:600;">${escHtml(b.attendee?.fullName||"—")}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:8px 0;"><span style="color:var(--muted);">Total Paid</span><span style="font-weight:700;color:var(--primary);font-size:1rem;">${formatCurrency(b.totalAmount)}</span></div>
+    </div>
+    <div style="text-align:center;padding:16px 0 4px;">
+      ${generateQRPlaceholder(bookingNumber)}
+      <p style="font-size:.72rem;color:var(--muted);margin-top:8px;font-family:var(--font-mono);">${escHtml(bookingNumber)}</p>
+    </div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Close</button>
+     <button class="btn btn-primary" onclick="window.print()">🖨 Print Ticket</button>`
+  );
+}
+
+// ── Modify Booking Modal ──────────────────────────────────────
+function openModifyModal(bookingNumber) {
+  const b = getBookingByNumber(bookingNumber);
+  if (!b) return;
+  const ev = getEventById(b.eventId);
+  openModal("Modify Booking", `
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="alert alert-info"><span class="alert-icon">ℹ</span><span>For seat changes and major modifications, please contact our support team.</span></div>
+      <p style="font-size:.9rem;font-weight:600;">${escHtml(ev?.eventName||"—")} · <code style="font-size:.82rem;">${escHtml(bookingNumber)}</code></p>
+      <div class="form-group">
+        <label class="form-label">Update Attendee Name</label>
+        <input class="form-control" id="mod-name" type="text" value="${escHtml(b.attendee?.fullName||"")}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Update Phone Number</label>
+        <input class="form-control" id="mod-phone" type="tel" value="${escHtml(b.attendee?.phone||"")}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Update Email Address</label>
+        <input class="form-control" id="mod-email" type="email" value="${escHtml(b.attendee?.email||"")}">
+      </div>
+      <p style="font-size:.8rem;color:var(--muted);">For seat changes, ticket type modifications or date changes, please <a href="support.html" style="color:var(--primary);">contact support</a>.</p>
+    </div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+     <button class="btn btn-primary" onclick="saveModification('${bookingNumber}')">Save Changes</button>`
+  );
+}
+
+function saveModification(bookingNumber) {
+  const b = bookings.find(b => b.bookingNumber === bookingNumber);
+  if (!b) return;
+  const name = document.getElementById("mod-name")?.value?.trim();
+  const phone = document.getElementById("mod-phone")?.value?.trim();
+  const email = document.getElementById("mod-email")?.value?.trim();
+  if (!isValidEmail(email)) { showToast("Please enter a valid email.", "error"); return; }
+  if (name) b.attendee.fullName = name;
+  if (phone) b.attendee.phone = phone;
+  if (email) b.attendee.email = email;
+  showToast("Booking details updated.", "success");
+  closeModal();
+  renderBookings(activeStatusFilter === "all" ? bookings : bookings.filter(bk => bk.bookingStatus === activeStatusFilter));
+}
+
+// ── Refund Records ────────────────────────────────────────────
+function renderRefundRecords() {
+  const el = document.getElementById("refund-records");
+  if (!refunds.length) {
+    el.innerHTML = `<div class="empty-state" style="padding:32px;"><div class="empty-icon">💳</div><p class="empty-title">No refunds</p></div>`;
+    return;
+  }
+  el.innerHTML = refunds.map(r => `
+    <div style="padding:14px 20px;border-bottom:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+        <div>
+          <code style="font-size:.78rem;font-weight:700;">${escHtml(r.refundId)}</code>
+          <p style="font-size:.75rem;color:var(--muted);">${escHtml(r.bookingNumber)}</p>
+        </div>
+        <span class="badge ${r.refundStatus==="Completed"?"badge-success":r.refundStatus==="Processing"?"badge-warning":"badge-info"}">${escHtml(r.refundStatus)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);">
+        <span>Original: ${formatCurrency(r.originalAmount)}</span>
+        <span style="color:var(--success);font-weight:700;">Refund: ${formatCurrency(r.refundAmount)}</span>
+      </div>
+      <p style="font-size:.75rem;color:var(--muted);margin-top:4px;">${escHtml(r.refundMethod)} · ${formatDateShort(r.refundDate)}</p>
+    </div>`).join("");
+}
+
+// Init
+renderBookings(bookings);
+renderRefundRecords();
+updateNotifBell();
+</script>
+</body>
+</html>

@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Details — TicketHub</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .event-hero { background:linear-gradient(135deg,var(--dark) 0%,var(--dark-3) 100%); padding:120px 0 0; color:#fff; position:relative; overflow:hidden; }
+    .event-hero-bg { position:absolute;inset:0;background-size:cover;background-position:center;opacity:.18;filter:blur(2px); }
+    .event-hero-content { position:relative;z-index:1; }
+    .event-type-badge { display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);padding:6px 14px;border-radius:20px;font-size:.8rem;font-weight:600;margin-bottom:16px; }
+    .event-title { font-size:2.8rem;font-weight:800;line-height:1.15;margin-bottom:16px; }
+    .event-meta-row { display:flex;gap:24px;flex-wrap:wrap;margin-bottom:28px; }
+    .event-meta-item { display:flex;align-items:center;gap:8px;font-size:.9rem;color:rgba(255,255,255,.7); }
+    .event-meta-item strong { color:#fff; }
+    .event-tabs-bar { background:rgba(255,255,255,.06);margin-top:32px;border-radius:var(--radius) var(--radius) 0 0; }
+    .event-tab { padding:14px 24px;color:rgba(255,255,255,.55);font-size:.9rem;font-weight:600;border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;transition:all var(--transition); }
+    .event-tab.active { color:#fff;border-bottom-color:var(--primary); }
+    .tab-content { display:none; }
+    .tab-content.active { display:block; }
+    .ticket-type-card { border:2px solid var(--border);border-radius:var(--radius);padding:20px 24px;cursor:pointer;transition:all var(--transition);display:flex;align-items:center;justify-content:space-between;gap:16px; }
+    .ticket-type-card:hover { border-color:var(--primary);background:var(--primary-light); }
+    .ticket-type-card.selected { border-color:var(--primary);background:var(--primary-light); }
+    .ticket-type-card.unavailable { opacity:.45;cursor:not-allowed;pointer-events:none; }
+    .ttc-info h4 { font-size:1rem;font-weight:700;margin-bottom:4px; }
+    .ttc-info p { font-size:.83rem;color:var(--muted); }
+    .ttc-price { text-align:right; }
+    .ttc-price .price { font-size:1.4rem;font-weight:800;color:var(--primary); }
+    .ttc-price .avail { font-size:.75rem;color:var(--muted);margin-top:2px; }
+    .schedule-card { border:2px solid var(--border);border-radius:var(--radius);padding:16px 20px;cursor:pointer;transition:all var(--transition);display:flex;align-items:center;justify-content:space-between; }
+    .schedule-card:hover { border-color:var(--primary); }
+    .schedule-card.selected { border-color:var(--primary);background:var(--primary-light); }
+    .qty-control { display:flex;align-items:center;gap:12px; }
+    .qty-btn { width:36px;height:36px;border-radius:50%;border:2px solid var(--border);background:transparent;font-size:1.2rem;font-weight:700;cursor:pointer;transition:all var(--transition);display:flex;align-items:center;justify-content:center; }
+    .qty-btn:hover { border-color:var(--primary);color:var(--primary); }
+    .qty-val { font-size:1.2rem;font-weight:700;min-width:36px;text-align:center; }
+    .sticky-footer { position:sticky;bottom:0;background:#fff;border-top:1px solid var(--border);padding:16px 0;box-shadow:0 -4px 24px rgba(0,0,0,.08);z-index:200; }
+    .attendee-section { background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:28px; }
+    .step-indicator { display:flex;gap:8px;margin-bottom:24px; }
+    .si-dot { width:8px;height:8px;border-radius:50%;background:var(--border); }
+    .si-dot.active { background:var(--primary); }
+    .si-dot.done { background:var(--success); }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="container">
+    <a class="nav-logo" href="../index.html">
+      <div class="nav-logo-icon">🎭</div>
+      <span class="nav-logo-text">Ticket<span>Hub</span></span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="../index.html">Browse Events</a>
+      <a class="nav-link" href="support.html">Support</a>
+      <a class="nav-link" href="cancellation.html">My Bookings</a>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-notif" title="Notifications">🔔<span class="notif-count" id="notif-count">0</span></button>
+      <a class="btn-portal" href="portal.html">Work Portal</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Page content will be injected -->
+<div id="page-root"></div>
+
+<!-- Sticky proceed footer -->
+<div class="sticky-footer" id="sticky-footer" style="display:none;">
+  <div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+      <div id="footer-summary" style="font-size:.92rem;color:var(--muted);"></div>
+      <button class="btn btn-primary btn-lg" id="proceed-btn" onclick="proceedToSeats()">
+        Select Seats →
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/app.js"></script>
+<script>
+const eventId = getQueryParam("eventId");
+
+if (!eventId) {
+  window.location.href = "../index.html";
+}
+
+const event = getEventById(eventId);
+if (!event) {
+  document.getElementById("page-root").innerHTML = `<div class="container" style="padding:120px 24px;text-align:center;"><h2>Event not found.</h2><a class="btn btn-primary mt-16" href="../index.html">Back to Events</a></div>`;
+}
+
+const venue = getVenueById(event?.venueId);
+const eventSchedules = getSchedulesByEvent(eventId);
+const eventTickets = getTicketTypesByEvent(eventId);
+
+// State
+let selectedSchedule = null;
+let selectedTicketType = null;
+let quantity = 1;
+let attendee = {};
+let currentStage = 1; // 1=date-time, 2=ticket-type, 3=attendee
+
+const eventImages = {
+  "E001":"https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?w=1200&q=80",
+  "E002":"https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=1200&q=80",
+  "E003":"https://images.unsplash.com/photo-1546519638405-a2c85c4ec268?w=1200&q=80",
+  "E004":"https://images.unsplash.com/photo-1518834107812-67b0b7c58434?w=1200&q=80",
+  "E005":"https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=1200&q=80",
+  "E006":"https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=1200&q=80",
+  "E007":"https://images.unsplash.com/photo-1415201364774-f6f0bb35f28f?w=1200&q=80",
+  "E008":"https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=1200&q=80"
+};
+
+const catMap = { movie:"🎬", concert:"🎵", sports:"🏆", cultural:"🎭" };
+
+function render() {
+  const root = document.getElementById("page-root");
+  root.innerHTML = `
+    <!-- Hero -->
+    <div class="event-hero">
+      <div class="event-hero-bg" style="background-image:url('${eventImages[eventId]||''}')"></div>
+      <div class="event-hero-content">
+        <div class="container">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+            <a href="../index.html" style="color:rgba(255,255,255,.6);font-size:.85rem;">← Back to Events</a>
+          </div>
+          <div class="event-type-badge">${catMap[event.category]||'🎟'} ${event.eventType}</div>
+          <h1 class="event-title">${escHtml(event.eventName)}</h1>
+          <div class="event-meta-row">
+            <div class="event-meta-item">📍 <strong>${escHtml(venue?.venueName||'—')}</strong>, ${escHtml(venue?.city||'')}</div>
+            <div class="event-meta-item">⏱ <strong>${event.duration}</strong></div>
+            <div class="event-meta-item">🗣 <strong>${event.language}</strong></div>
+            <div class="event-meta-item">🔞 <strong>${event.ageRating}</strong></div>
+            <div class="event-meta-item">${renderStars(event.rating)}</div>
+          </div>
+          <div class="event-tabs-bar">
+            <button class="event-tab active" onclick="showTab('about',this)">About</button>
+            <button class="event-tab" onclick="showTab('booking',this)">Book Tickets</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Booking Progress -->
+    <div style="background:#fff;border-bottom:1px solid var(--border);padding:20px 0;">
+      <div class="container">
+        <div id="booking-progress"></div>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="container" style="padding-top:40px;">
+      <div class="grid-2" style="gap:32px;align-items:start;">
+
+        <!-- Left: Main Content -->
+        <div style="grid-column:1 / span 1;">
+
+          <!-- About Tab -->
+          <div id="tab-about" class="tab-content active">
+            <div class="card mb-24">
+              <div class="card-body">
+                <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:12px;">About This Event</h3>
+                <p style="color:var(--text-muted);line-height:1.8;">${escHtml(event.description)}</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
+                  ${(event.tags||[]).map(t=>`<span style="background:var(--primary-light);color:var(--primary);padding:4px 12px;border-radius:20px;font-size:.78rem;font-weight:600;">${escHtml(t)}</span>`).join("")}
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-body">
+                <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:16px;">Venue Information</h3>
+                <div style="display:flex;gap:12px;margin-bottom:12px;">
+                  <span style="font-size:2rem;">🏛</span>
+                  <div>
+                    <p style="font-weight:700;">${escHtml(venue?.venueName||'—')}</p>
+                    <p style="font-size:.88rem;color:var(--muted);">${escHtml(venue?.location||'')}</p>
+                    <p style="font-size:.83rem;color:var(--muted);margin-top:4px;">Capacity: ${(venue?.totalCapacity||0).toLocaleString()} seats</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-24 text-center">
+              <button class="btn btn-primary btn-lg" onclick="showTab('booking',document.querySelectorAll('.event-tab')[1]);scrollToBooking()">
+                🎟 Book Tickets Now
+              </button>
+            </div>
+          </div>
+
+          <!-- Booking Tab -->
+          <div id="tab-booking" class="tab-content">
+
+            <!-- Stage 1: Schedule -->
+            <div id="stage-1">
+              <h3 style="font-size:1.15rem;font-weight:700;margin-bottom:20px;">1. Select Date &amp; Time</h3>
+              <div style="display:flex;flex-direction:column;gap:12px;" id="schedule-list">
+                ${eventSchedules.map(s=>`
+                  <div class="schedule-card" id="sch-${s.scheduleId}" onclick="selectSchedule('${s.scheduleId}')">
+                    <div>
+                      <p style="font-weight:700;font-size:.95rem;">${formatDate(s.date)}</p>
+                      <p style="font-size:.85rem;color:var(--muted);margin-top:4px;">🕐 ${formatTime(s.time)}</p>
+                    </div>
+                    <div style="text-align:right;">
+                      <p style="font-size:.82rem;font-weight:600;color:${s.availableSeats<50?'var(--danger)':'var(--success)'};">
+                        ${s.availableSeats < 50 ? `⚡ Only ${s.availableSeats} left` : `${s.availableSeats} seats available`}
+                      </p>
+                      ${s.availableSeats === 0 ? '<span class="badge badge-danger">Sold Out</span>' : '<span class="badge badge-success">Available</span>'}
+                    </div>
+                  </div>`).join("")}
+              </div>
+            </div>
+
+            <!-- Stage 2: Ticket Type -->
+            <div id="stage-2" style="margin-top:36px;${selectedSchedule?'':'opacity:.4;pointer-events:none;'}">
+              <h3 style="font-size:1.15rem;font-weight:700;margin-bottom:20px;">2. Select Ticket Type</h3>
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                ${eventTickets.map(t=>`
+                  <div class="ticket-type-card ${t.availability===0?'unavailable':''}" id="tt-${t.typeId}" onclick="selectTicketType('${t.typeId}')">
+                    <div class="ttc-info">
+                      <h4>${escHtml(t.ticketType)}</h4>
+                      <p>${t.availability > 0 ? `${t.availability} tickets remaining` : 'Sold Out'}</p>
+                    </div>
+                    <div class="ttc-price">
+                      <div class="price">${formatCurrency(t.ticketPrice)}</div>
+                      <div class="avail">per ticket</div>
+                    </div>
+                  </div>`).join("")}
+              </div>
+
+              <!-- Quantity -->
+              <div style="margin-top:24px;background:var(--light-2);border-radius:var(--radius);padding:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+                <div>
+                  <p style="font-weight:700;margin-bottom:4px;">Number of Tickets</p>
+                  <p style="font-size:.83rem;color:var(--muted);">Maximum 10 tickets per booking</p>
+                </div>
+                <div class="qty-control">
+                  <button class="qty-btn" onclick="changeQty(-1)">−</button>
+                  <span class="qty-val" id="qty-display">${quantity}</span>
+                  <button class="qty-btn" onclick="changeQty(1)">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stage 3: Attendee Details -->
+            <div id="stage-3" style="margin-top:36px;${selectedTicketType?'':'opacity:.4;pointer-events:none;'}">
+              <h3 style="font-size:1.15rem;font-weight:700;margin-bottom:20px;">3. Attendee Details</h3>
+              <div class="attendee-section" id="attendee-form-wrap">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Full Name <span>*</span></label>
+                    <input class="form-control" id="att-name" type="text" placeholder="John Smith" value="${escHtml(attendee.fullName||'')}" oninput="updateAttendee()">
+                    <p class="field-error" id="err-name"></p>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Email Address <span>*</span></label>
+                    <input class="form-control" id="att-email" type="email" placeholder="john@example.com" value="${escHtml(attendee.email||'')}" oninput="updateAttendee()">
+                    <p class="field-error" id="err-email"></p>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Phone Number <span>*</span></label>
+                    <input class="form-control" id="att-phone" type="tel" placeholder="+1-555-0100" value="${escHtml(attendee.phone||'')}" oninput="updateAttendee()">
+                    <p class="field-error" id="err-phone"></p>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Special Requirements</label>
+                    <input class="form-control" id="att-special" type="text" placeholder="e.g. Wheelchair access" value="${escHtml(attendee.special||'')}">
+                  </div>
+                </div>
+                <div class="alert alert-info">
+                  <span class="alert-icon">ℹ</span>
+                  <span>Booking confirmation will be sent to the email address provided above.</span>
+                </div>
+              </div>
+            </div>
+
+          </div><!-- /tab-booking -->
+        </div>
+
+        <!-- Right: Booking Summary -->
+        <div style="grid-column:2 / span 1;position:sticky;top:100px;">
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1rem;font-weight:700;">Booking Summary</h3>
+              <span class="badge badge-primary">Stage 1</span>
+            </div>
+            <div class="card-body" id="booking-summary-panel">
+              <div class="empty-state" style="padding:32px 16px;">
+                <div class="empty-icon">🎟</div>
+                <p class="empty-title">Select date &amp; time</p>
+                <p class="empty-msg">Choose a schedule to start booking.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Promo Codes -->
+          <div class="card mt-16" id="promo-hint-card" style="${selectedTicketType?'':'display:none;'}">
+            <div class="card-body">
+              <p style="font-size:.83rem;color:var(--muted);margin-bottom:6px;font-weight:600;">🏷 Have a promo code? Apply at checkout.</p>
+              <p style="font-size:.75rem;color:var(--muted);">Try: WELCOME20 · SUMMER15 · VIP30 · STUDENT10</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <div style="height:100px;"></div>
+  `;
+  renderBookingProgress();
+  updateSummaryPanel();
+  updateStickyFooter();
+}
+
+function showTab(tabId, el) {
+  document.querySelectorAll(".event-tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+  if (el) el.classList.add("active");
+  const tc = document.getElementById(`tab-${tabId}`);
+  if (tc) tc.classList.add("active");
+}
+
+function scrollToBooking() {
+  const el = document.getElementById("tab-booking");
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderBookingProgress() {
+  renderProgressBar("booking-progress", 1);
+}
+
+function selectSchedule(schId) {
+  selectedSchedule = schedules.find(s => s.scheduleId === schId);
+  document.querySelectorAll(".schedule-card").forEach(c => c.classList.remove("selected"));
+  const el = document.getElementById(`sch-${schId}`);
+  if (el) el.classList.add("selected");
+  // Unlock stage 2
+  const s2 = document.getElementById("stage-2");
+  if (s2) { s2.style.opacity = "1"; s2.style.pointerEvents = "auto"; }
+  showTab("booking", document.querySelectorAll(".event-tab")[1]);
+  updateSummaryPanel();
+  updateStickyFooter();
+}
+
+function selectTicketType(typeId) {
+  selectedTicketType = eventTickets.find(t => t.typeId === typeId);
+  document.querySelectorAll(".ticket-type-card").forEach(c => c.classList.remove("selected"));
+  const el = document.getElementById(`tt-${typeId}`);
+  if (el) el.classList.add("selected");
+  // Unlock stage 3
+  const s3 = document.getElementById("stage-3");
+  if (s3) { s3.style.opacity = "1"; s3.style.pointerEvents = "auto"; }
+  // Show promo hint
+  const ph = document.getElementById("promo-hint-card");
+  if (ph) ph.style.display = "block";
+  updateSummaryPanel();
+  updateStickyFooter();
+}
+
+function changeQty(delta) {
+  const max = selectedTicketType ? Math.min(selectedTicketType.availability, 10) : 10;
+  quantity = Math.max(1, Math.min(max, quantity + delta));
+  const el = document.getElementById("qty-display");
+  if (el) el.textContent = quantity;
+  updateSummaryPanel();
+  updateStickyFooter();
+}
+
+function updateAttendee() {
+  attendee.fullName = (document.getElementById("att-name")||{}).value || "";
+  attendee.email = (document.getElementById("att-email")||{}).value || "";
+  attendee.phone = (document.getElementById("att-phone")||{}).value || "";
+  attendee.special = (document.getElementById("att-special")||{}).value || "";
+  updateStickyFooter();
+}
+
+function updateSummaryPanel() {
+  const panel = document.getElementById("booking-summary-panel");
+  if (!panel) return;
+  if (!selectedSchedule) {
+    panel.innerHTML = `<div class="empty-state" style="padding:32px 16px;"><div class="empty-icon">🎟</div><p class="empty-title">Select date &amp; time</p><p class="empty-msg">Choose a schedule to start booking.</p></div>`;
+    return;
+  }
+  const sub = selectedTicketType ? selectedTicketType.ticketPrice * quantity : 0;
+  const tax = sub * 0.08;
+  const total = sub + tax;
+  panel.innerHTML = `
+    <div>
+      <div style="background:var(--primary-light);border-radius:var(--radius-sm);padding:14px;margin-bottom:16px;">
+        <p style="font-weight:700;font-size:.95rem;margin-bottom:4px;">${escHtml(event.eventName)}</p>
+        <p style="font-size:.82rem;color:var(--muted);">${formatDate(selectedSchedule.date)}</p>
+        <p style="font-size:.82rem;color:var(--muted);">🕐 ${formatTime(selectedSchedule.time)} · 📍 ${escHtml(venue?.venueName||'')}</p>
+      </div>
+      ${selectedTicketType ? `
+        <div class="summary-row"><span class="label">Ticket Type</span><span>${escHtml(selectedTicketType.ticketType)}</span></div>
+        <div class="summary-row"><span class="label">Quantity</span><span>${quantity}</span></div>
+        <div class="summary-row"><span class="label">Unit Price</span><span>${formatCurrency(selectedTicketType.ticketPrice)}</span></div>
+        <hr style="margin:12px 0;border:none;border-top:1px solid var(--border);">
+        <div class="summary-row"><span class="label">Subtotal</span><span>${formatCurrency(sub)}</span></div>
+        <div class="summary-row"><span class="label">Est. Tax (8%)</span><span>${formatCurrency(tax)}</span></div>
+        <div class="summary-row total"><span><strong>Total</strong></span><span><strong>${formatCurrency(total)}</strong></span></div>
+      ` : `<p style="font-size:.85rem;color:var(--muted);">Select a ticket type to see pricing.</p>`}
+    </div>`;
+}
+
+function updateStickyFooter() {
+  const footer = document.getElementById("sticky-footer");
+  const summary = document.getElementById("footer-summary");
+  const btn = document.getElementById("proceed-btn");
+  if (!footer) return;
+  const allSelected = selectedSchedule && selectedTicketType;
+  footer.style.display = allSelected ? "block" : "none";
+  if (allSelected && summary) {
+    const sub = selectedTicketType.ticketPrice * quantity;
+    summary.innerHTML = `<span>${escHtml(selectedTicketType.ticketType)} × ${quantity}</span> · <strong>${formatCurrency(sub + sub*0.08)}</strong> total`;
+  }
+  if (btn) {
+    const hasAttendee = attendee.fullName && attendee.email && attendee.phone;
+    btn.textContent = hasAttendee ? "Select Seats →" : "Fill attendee details first";
+    btn.disabled = false;
+  }
+}
+
+function proceedToSeats() {
+  // Validate attendee
+  const name = (document.getElementById("att-name")||{}).value||"";
+  const email = (document.getElementById("att-email")||{}).value||"";
+  const phone = (document.getElementById("att-phone")||{}).value||"";
+
+  let valid = true;
+  document.getElementById("err-name").textContent = "";
+  document.getElementById("err-email").textContent = "";
+  document.getElementById("err-phone").textContent = "";
+
+  if (!isValidName(name)) {
+    document.getElementById("err-name").textContent = "Please enter your full name.";
+    valid = false;
+  }
+  if (!isValidEmail(email)) {
+    document.getElementById("err-email").textContent = "Please enter a valid email.";
+    valid = false;
+  }
+  if (!isValidPhone(phone)) {
+    document.getElementById("err-phone").textContent = "Please enter a valid phone number.";
+    valid = false;
+  }
+
+  if (!valid) {
+    showToast("Please fill in all attendee details.", "warning");
+    document.getElementById("stage-3").scrollIntoView({ behavior:"smooth" });
+    return;
+  }
+
+  if (!selectedSchedule) { showToast("Please select a date and time.", "warning"); return; }
+  if (!selectedTicketType) { showToast("Please select a ticket type.", "warning"); return; }
+  if (selectedTicketType.availability < quantity) {
+    showToast(`Only ${selectedTicketType.availability} tickets available for this type.`, "error");
+    return;
+  }
+
+  // Save to state
+  AppState.currentBooking = {
+    event: event,
+    schedule: selectedSchedule,
+    ticketType: selectedTicketType,
+    ticketQuantity: quantity,
+    selectedSeats: [],
+    attendee: { fullName: name, email, phone, special: (document.getElementById("att-special")||{}).value||"" },
+    discount: null, subtotal: 0, discountAmount: 0, taxAmount: 0, totalAmount: 0
+  };
+  saveBookingState();
+  window.location.href = `seat-selection.html`;
+}
+
+// Init
+render();
+updateNotifBell();
+</script>
+</body>
+</html>

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work Portal — TicketHub</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .portal-section { display:none; }
+    .portal-section.active { display:block; }
+    .page-heading { margin-bottom:28px; }
+    .page-heading h1 { font-size:1.6rem;font-weight:800; }
+    .page-heading p { color:var(--muted);font-size:.9rem;margin-top:4px; }
+    .kpi-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:28px; }
+    .event-form-grid { display:grid;grid-template-columns:1fr 1fr;gap:16px; }
+    .table-actions { display:flex;gap:8px;flex-wrap:wrap; }
+    .status-dot { width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px; }
+    .dot-green { background:var(--success); }
+    .dot-orange { background:var(--secondary); }
+    .dot-red { background:var(--danger); }
+    .dot-blue { background:var(--accent); }
+    .dot-gray { background:var(--muted); }
+    .chart-bar-row { display:flex;align-items:center;gap:12px;margin-bottom:12px; }
+    .chart-bar-label { width:120px;font-size:.82rem;color:var(--muted);flex-shrink:0; }
+    .chart-bar-wrap { flex:1;height:20px;background:var(--light-2);border-radius:20px;overflow:hidden; }
+    .chart-bar-fill { height:100%;border-radius:20px;transition:width .8s ease; }
+    .chart-bar-val { width:50px;font-size:.82rem;font-weight:600;text-align:right;flex-shrink:0; }
+    .discount-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:16px; }
+    .discount-card { border:1px solid var(--border);border-radius:var(--radius);padding:20px;background:var(--white); }
+    .discount-card-code { font-family:var(--font-mono);font-size:1.1rem;font-weight:800;color:var(--primary);margin-bottom:8px;letter-spacing:2px; }
+    .timeline { display:flex;flex-direction:column;gap:0; }
+    .timeline-item { display:flex;gap:16px;padding-bottom:20px;position:relative; }
+    .timeline-item::before { content:'';position:absolute;left:11px;top:26px;bottom:0;width:2px;background:var(--border); }
+    .timeline-item:last-child::before { display:none; }
+    .timeline-dot { width:24px;height:24px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.75rem;z-index:1; }
+    .timeline-content { flex:1;padding-top:2px; }
+    .timeline-time { font-size:.75rem;color:var(--muted);margin-top:3px; }
+    .venue-card { border:1px solid var(--border);border-radius:var(--radius);padding:20px;background:var(--white);display:flex;flex-direction:column;gap:10px; }
+    .capacity-bar { height:8px;background:var(--light-2);border-radius:20px;overflow:hidden;margin-top:4px; }
+    .capacity-fill { height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:20px; }
+    .modal-form-group { margin-bottom:16px; }
+    .modal-form-group label { display:block;font-size:.85rem;font-weight:600;margin-bottom:5px; }
+    .modal-form-group input, .modal-form-group select, .modal-form-group textarea { width:100%;padding:10px 14px;border:2px solid var(--border);border-radius:var(--radius-sm);font-size:.9rem;outline:none;transition:border var(--transition); }
+    .modal-form-group input:focus, .modal-form-group select:focus { border-color:var(--primary); }
+    .revenue-summary { background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border-radius:var(--radius);padding:24px;margin-bottom:20px; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container">
+    <a class="nav-logo" href="../index.html">
+      <div class="nav-logo-icon">🎭</div>
+      <span class="nav-logo-text">Ticket<span>Hub</span></span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="../index.html">Customer Portal</a>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-notif" title="Notifications">🔔<span class="notif-count" id="notif-count">0</span></button>
+    </div>
+  </div>
+</nav>
+
+<div class="portal-layout">
+
+  <!-- Sidebar -->
+  <aside class="portal-sidebar">
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" id="sidebar-avatar">👤</div>
+      <div class="sidebar-name" id="sidebar-name">Select Role</div>
+      <div class="sidebar-role" id="sidebar-role-label">Work Portal</div>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <!-- Injected per role -->
+    </nav>
+
+    <div class="sidebar-role-select">
+      <label>Switch Role</label>
+      <select id="role-select" onchange="switchRole(this.value)">
+        <option value="">— Select Role —</option>
+        <option value="booking_manager">📋 Booking Manager</option>
+        <option value="support_agent">🎧 Customer Support Agent</option>
+        <option value="finance_manager">💰 Finance Manager</option>
+        <option value="event_manager">🎭 Event Manager</option>
+      </select>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="portal-main" id="portal-main">
+
+    <!-- Welcome screen -->
+    <div id="section-welcome" class="portal-section active">
+      <div style="display:flex;align-items:center;justify-content:center;min-height:60vh;flex-direction:column;text-align:center;gap:20px;">
+        <div style="font-size:5rem;">🎭</div>
+        <h1 style="font-size:2rem;font-weight:800;">TicketHub Work Portal</h1>
+        <p style="color:var(--muted);max-width:420px;">Select your role from the left panel to access your dashboard and tools.</p>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;max-width:480px;margin-top:12px;">
+          <button class="btn btn-outline" onclick="document.getElementById('role-select').value='booking_manager';switchRole('booking_manager')">📋 Booking Manager</button>
+          <button class="btn btn-outline" onclick="document.getElementById('role-select').value='support_agent';switchRole('support_agent')">🎧 Support Agent</button>
+          <button class="btn btn-outline" onclick="document.getElementById('role-select').value='finance_manager';switchRole('finance_manager')">💰 Finance Manager</button>
+          <button class="btn btn-outline" onclick="document.getElementById('role-select').value='event_manager';switchRole('event_manager')">🎭 Event Manager</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         BOOKING MANAGER SECTIONS
+    ═══════════════════════════════════════════════════════ -->
+
+    <!-- BM: Dashboard -->
+    <div id="section-bm-dashboard" class="portal-section">
+      <div class="page-heading">
+        <h1>📋 Booking Manager Dashboard</h1>
+        <p>Overview of all reservations, ticket inventory, and booking activity.</p>
+      </div>
+      <div class="kpi-grid" id="bm-kpi-grid"></div>
+      <div class="grid-2" style="gap:24px;">
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">Sales by Event Type</h3></div>
+          <div class="card-body" id="bm-sales-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">Recent Bookings</h3></div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap" style="border:none;border-radius:0;">
+              <table id="bm-recent-table">
+                <thead><tr><th>Booking #</th><th>Customer</th><th>Event</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody id="bm-recent-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BM: All Bookings -->
+    <div id="section-bm-bookings" class="portal-section">
+      <div class="page-heading flex-between" style="display:flex;">
+        <div><h1>All Bookings</h1><p>Manage and view all ticket reservations.</p></div>
+      </div>
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <input class="form-control" style="width:220px;" type="text" placeholder="Search booking #, name..." id="bm-search" oninput="renderBMBookings()">
+            <select class="form-control" style="width:160px;" id="bm-status-filter" onchange="renderBMBookings()">
+              <option value="">All Statuses</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Cancelled">Cancelled</option>
+              <option value="Pending">Pending</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table>
+            <thead><tr><th>Booking #</th><th>Event</th><th>Attendee</th><th>Seats</th><th>Qty</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody id="bm-bookings-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- BM: Inventory -->
+    <div id="section-bm-inventory" class="portal-section">
+      <div class="page-heading"><h1>Ticket Inventory</h1><p>Monitor ticket availability and stock levels.</p></div>
+      <div id="bm-inventory-grid" style="display:flex;flex-direction:column;gap:24px;"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         SUPPORT AGENT SECTIONS
+    ═══════════════════════════════════════════════════════ -->
+
+    <!-- SA: Dashboard -->
+    <div id="section-sa-dashboard" class="portal-section">
+      <div class="page-heading"><h1>🎧 Support Agent Dashboard</h1><p>Manage customer issues and support requests.</p></div>
+      <div class="kpi-grid" id="sa-kpi-grid"></div>
+      <div class="grid-2" style="gap:24px;">
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">Tickets by Priority</h3></div>
+          <div class="card-body" id="sa-priority-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">Recent Activity</h3></div>
+          <div class="card-body" id="sa-activity-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SA: Support Tickets -->
+    <div id="section-sa-tickets" class="portal-section">
+      <div class="page-heading flex-between" style="display:flex;">
+        <div><h1>Support Tickets</h1><p>View and resolve customer support cases.</p></div>
+        <button class="btn btn-primary" onclick="openCreateTicketModal()">+ New Ticket</button>
+      </div>
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input class="form-control" style="width:220px;" type="text" placeholder="Search tickets..." id="sa-search" oninput="renderSATickets()">
+            <select class="form-control" style="width:150px;" id="sa-status-filter" onchange="renderSATickets()">
+              <option value="">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Closed">Closed</option>
+            </select>
+            <select class="form-control" style="width:150px;" id="sa-priority-filter" onchange="renderSATickets()">
+              <option value="">All Priorities</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table>
+            <thead><tr><th>Ticket ID</th><th>Customer</th><th>Booking #</th><th>Issue Type</th><th>Priority</th><th>Status</th><th>Assigned To</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="sa-tickets-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         FINANCE MANAGER SECTIONS
+    ═══════════════════════════════════════════════════════ -->
+
+    <!-- FM: Dashboard -->
+    <div id="section-fm-dashboard" class="portal-section">
+      <div class="page-heading"><h1>💰 Finance Manager Dashboard</h1><p>Financial overview, payments, and refund management.</p></div>
+      <div class="revenue-summary" id="fm-revenue-summary"></div>
+      <div class="kpi-grid" id="fm-kpi-grid"></div>
+      <div class="grid-2" style="gap:24px;margin-top:20px;">
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">Payment Methods Distribution</h3></div>
+          <div class="card-body" id="fm-methods-chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">Recent Transactions</h3></div>
+          <div class="card-body" style="padding:0;">
+            <div class="table-wrap" style="border:none;border-radius:0;">
+              <table>
+                <thead><tr><th>Payment ID</th><th>Booking #</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody id="fm-recent-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FM: Payments -->
+    <div id="section-fm-payments" class="portal-section">
+      <div class="page-heading"><h1>Payment Records</h1><p>View and manage all payment transactions.</p></div>
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input class="form-control" style="width:220px;" type="text" placeholder="Search payment, booking..." id="fm-pay-search" oninput="renderFMPayments()">
+            <select class="form-control" style="width:160px;" id="fm-pay-status" onchange="renderFMPayments()">
+              <option value="">All Statuses</option>
+              <option value="Completed">Completed</option>
+              <option value="Pending">Pending</option>
+              <option value="Refunded">Refunded</option>
+              <option value="Failed">Failed</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table>
+            <thead><tr><th>Payment ID</th><th>Booking #</th><th>Attendee</th><th>Method</th><th>Amount</th><th>Status</th><th>Transaction ID</th><th>Date</th></tr></thead>
+            <tbody id="fm-payments-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FM: Refunds -->
+    <div id="section-fm-refunds" class="portal-section">
+      <div class="page-heading"><h1>Refund Management</h1><p>Process and track all refund requests.</p></div>
+      <div class="card">
+        <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">Refund Records</h3></div>
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table>
+            <thead><tr><th>Refund ID</th><th>Booking #</th><th>Original Amt</th><th>Refund Amt</th><th>Deduction</th><th>Status</th><th>Method</th><th>Date</th></tr></thead>
+            <tbody id="fm-refunds-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FM: Discounts -->
+    <div id="section-fm-discounts" class="portal-section">
+      <div class="page-heading flex-between" style="display:flex;">
+        <div><h1>Discount Codes</h1><p>Manage promotional and discount codes.</p></div>
+        <button class="btn btn-primary" onclick="openAddDiscountModal()">+ Add Code</button>
+      </div>
+      <div class="discount-grid" id="fm-discounts-grid"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         EVENT MANAGER SECTIONS
+    ═══════════════════════════════════════════════════════ -->
+
+    <!-- EM: Dashboard -->
+    <div id="section-em-dashboard" class="portal-section">
+      <div class="page-heading"><h1>🎭 Event Manager Dashboard</h1><p>Manage events, venues, and schedules.</p></div>
+      <div class="kpi-grid" id="em-kpi-grid"></div>
+      <div class="grid-2" style="gap:24px;">
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">Upcoming Events</h3></div>
+          <div class="card-body" id="em-upcoming"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 style="font-size:.95rem;font-weight:700;">Events by Category</h3></div>
+          <div class="card-body" id="em-category-chart"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EM: Events -->
+    <div id="section-em-events" class="portal-section">
+      <div class="page-heading flex-between" style="display:flex;">
+        <div><h1>Event Management</h1><p>Create and manage all entertainment events.</p></div>
+        <button class="btn btn-primary" onclick="openAddEventModal()">+ Add Event</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table>
+            <thead><tr><th>Event ID</th><th>Name</th><th>Type</th><th>Venue</th><th>Schedules</th><th>Ticket Types</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="em-events-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- EM: Venues -->
+    <div id="section-em-venues" class="portal-section">
+      <div class="page-heading flex-between" style="display:flex;">
+        <div><h1>Venue Management</h1><p>Manage venue details and capacities.</p></div>
+        <button class="btn btn-primary" onclick="openAddVenueModal()">+ Add Venue</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;" id="em-venues-grid"></div>
+    </div>
+
+    <!-- EM: Schedules -->
+    <div id="section-em-schedules" class="portal-section">
+      <div class="page-heading flex-between" style="display:flex;">
+        <div><h1>Schedule Management</h1><p>View and manage event date/time schedules.</p></div>
+        <button class="btn btn-primary" onclick="openAddScheduleModal()">+ Add Schedule</button>
+      </div>
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;gap:12px;">
+          <select class="form-control" style="width:200px;" id="em-sched-event" onchange="renderEMSchedules()">
+            <option value="">All Events</option>
+          </select>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0;">
+          <table>
+            <thead><tr><th>Schedule ID</th><th>Event</th><th>Date</th><th>Time</th><th>Available Seats</th><th>Actions</th></tr></thead>
+            <tbody id="em-schedules-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/app.js"></script>
+<script src="../js/portal.js"></script>
+</body>
+</html>

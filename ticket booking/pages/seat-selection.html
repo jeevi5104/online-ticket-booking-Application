@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Seat Selection — TicketHub</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .seat-map-container { background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:28px;overflow-x:auto; }
+    .screen-label { text-align:center;margin-bottom:28px; }
+    .screen-bar { height:8px;background:linear-gradient(90deg,transparent,rgba(108,59,250,.5),transparent);border-radius:4px;margin-bottom:8px; }
+    .screen-text { font-size:.72rem;text-transform:uppercase;letter-spacing:3px;color:var(--muted); }
+    .seat-grid-center { display:flex;justify-content:center; }
+    .seat-grid { display:inline-flex;flex-direction:column;gap:8px; }
+    .seat-row { display:flex;align-items:center;gap:6px; }
+    .seat-row-label { width:22px;font-size:.75rem;font-weight:700;color:var(--muted);text-align:right;flex-shrink:0; }
+    .seat-row-gap { width:20px; }
+    .seat { width:34px;height:34px;border-radius:7px 7px 3px 3px;border:2px solid;display:inline-flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;cursor:pointer;transition:all .15s ease;user-select:none; }
+    .seat.available.standard { background:#f1f0fa;border-color:#e5e4f0;color:#9ca3af; }
+    .seat.available.standard:hover { background:#ede9ff;border-color:var(--primary);color:var(--primary);transform:scale(1.12); }
+    .seat.available.premium { background:rgba(168,85,247,.08);border-color:rgba(168,85,247,.25);color:#9333ea; }
+    .seat.available.premium:hover { background:rgba(168,85,247,.18);border-color:#9333ea;transform:scale(1.12); }
+    .seat.available.vip { background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.25);color:#d97706; }
+    .seat.available.vip:hover { background:rgba(245,158,11,.18);border-color:var(--warning);transform:scale(1.12); }
+    .seat.selected { background:var(--primary);border-color:var(--primary-dark);color:#fff;transform:scale(1.08);box-shadow:0 2px 12px rgba(108,59,250,.4); }
+    .seat.selected.vip { background:var(--warning);border-color:#d97706; }
+    .seat.selected.premium { background:#9333ea;border-color:#7e22ce; }
+    .seat.booked { background:#e5e4f0;border-color:#e5e4f0;color:#d1d5db;cursor:not-allowed; }
+    .seat.temp-reserved { background:rgba(249,115,22,.15);border-color:var(--secondary);color:var(--secondary);cursor:not-allowed; }
+    .selected-seats-list { display:flex;flex-wrap:wrap;gap:8px;min-height:40px; }
+    .seat-chip { background:var(--primary-light);color:var(--primary);padding:4px 12px;border-radius:20px;font-size:.82rem;font-weight:700;display:flex;align-items:center;gap:6px; }
+    .seat-chip button { background:none;border:none;color:var(--primary);cursor:pointer;font-size:1rem;line-height:1;padding:0; }
+    .reservation-timer { background:linear-gradient(135deg,var(--warning),#f97316);color:#fff;border-radius:var(--radius);padding:12px 20px;display:flex;align-items:center;gap:12px;margin-bottom:20px; }
+    .timer-display { font-size:1.4rem;font-weight:800;font-family:var(--font-mono); }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container">
+    <a class="nav-logo" href="../index.html">
+      <div class="nav-logo-icon">🎭</div>
+      <span class="nav-logo-text">Ticket<span>Hub</span></span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="../index.html">Browse Events</a>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-notif" title="Notifications">🔔<span class="notif-count" id="notif-count">0</span></button>
+    </div>
+  </div>
+</nav>
+
+<div class="page-content">
+  <div class="container-md">
+
+    <!-- Progress -->
+    <div id="booking-progress" class="mb-32"></div>
+
+    <!-- Timer -->
+    <div class="reservation-timer" id="reservation-timer">
+      <span style="font-size:1.5rem;">⏱</span>
+      <div>
+        <p style="font-size:.75rem;opacity:.8;font-weight:600;text-transform:uppercase;letter-spacing:1px;">Seat Reservation Timer</p>
+        <div class="timer-display" id="timer-display">10:00</div>
+      </div>
+      <p style="font-size:.82rem;opacity:.85;margin-left:auto;text-align:right;">Seats are held for<br>10 minutes</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start;">
+
+      <!-- Seat Map -->
+      <div>
+        <!-- Seat Info Bar -->
+        <div class="seat-info-bar mb-16">
+          <div class="seat-info-item">
+            <span class="sil">Event</span>
+            <span class="siv" id="si-event">—</span>
+          </div>
+          <div class="seat-info-item">
+            <span class="sil">Date</span>
+            <span class="siv" id="si-date">—</span>
+          </div>
+          <div class="seat-info-item">
+            <span class="sil">Ticket Type</span>
+            <span class="siv primary" id="si-type">—</span>
+          </div>
+          <div class="seat-info-item">
+            <span class="sil">Needed</span>
+            <span class="siv" id="si-need">—</span>
+          </div>
+        </div>
+
+        <div class="seat-map-container">
+          <div class="screen-label">
+            <div class="screen-bar"></div>
+            <p class="screen-text">Stage / Screen</p>
+          </div>
+          <div class="seat-grid-center">
+            <div class="seat-grid" id="seat-grid"></div>
+          </div>
+          <!-- Legend -->
+          <div class="seat-legend" style="justify-content:center;margin-top:24px;">
+            <div class="legend-item"><div class="legend-swatch available"></div>Available</div>
+            <div class="legend-item"><div class="legend-swatch selected"></div>Selected</div>
+            <div class="legend-item"><div class="legend-swatch booked"></div>Taken</div>
+            <div class="legend-item"><div class="legend-swatch premium"></div>Premium</div>
+            <div class="legend-item"><div class="legend-swatch vip"></div>VIP</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel -->
+      <div style="position:sticky;top:100px;">
+
+        <!-- Selected Seats -->
+        <div class="card mb-16">
+          <div class="card-header">
+            <h4 style="font-size:.95rem;font-weight:700;">Selected Seats</h4>
+            <span class="badge badge-primary" id="sel-count-badge">0 / 0</span>
+          </div>
+          <div class="card-body">
+            <div class="selected-seats-list" id="selected-seats-list">
+              <p style="font-size:.85rem;color:var(--muted);">Click seats on the map to select them.</p>
+            </div>
+            <div id="seat-validation-msg" style="margin-top:12px;"></div>
+          </div>
+        </div>
+
+        <!-- Booking Summary -->
+        <div class="card mb-16" id="booking-summary-card">
+          <div class="card-header">
+            <h4 style="font-size:.95rem;font-weight:700;">Order Summary</h4>
+          </div>
+          <div class="card-body" id="seat-summary-body"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <button class="btn btn-primary btn-block btn-lg" id="proceed-btn" onclick="proceedToCheckout()" disabled>
+          Proceed to Payment →
+        </button>
+        <button class="btn btn-ghost btn-block mt-8" onclick="history.back()">← Back</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/app.js"></script>
+<script>
+loadBookingState();
+const b = AppState.currentBooking;
+
+if (!b || !b.event || !b.schedule || !b.ticketType) {
+  showToast("Please start your booking from an event page.", "warning");
+  setTimeout(() => window.location.href = "../index.html", 1500);
+}
+
+const event = b.event;
+const schedule = b.schedule;
+const ticketType = b.ticketType;
+const needed = b.ticketQuantity;
+
+let selectedSeats = [...(b.selectedSeats || [])];
+let timerSeconds = 10 * 60;
+let timerInterval = null;
+
+// Generate seat map (8 rows × 12 seats)
+const ROWS = 8, COLS = 12;
+const booked = preBookedSeats[schedule.scheduleId] || [];
+const seatMap = generateSeatMap(ROWS, COLS, booked);
+
+// Populate info bar
+document.getElementById("si-event").textContent = event.eventName;
+document.getElementById("si-date").textContent = formatDateShort(schedule.date) + " " + formatTime(schedule.time);
+document.getElementById("si-type").textContent = ticketType.ticketType;
+document.getElementById("si-need").textContent = needed + (needed === 1 ? " seat" : " seats");
+
+function renderSeatGrid() {
+  const grid = document.getElementById("seat-grid");
+  const rowLabels = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  grid.innerHTML = seatMap.map((row, ri) => `
+    <div class="seat-row">
+      <span class="seat-row-label">${rowLabels[ri]}</span>
+      <div class="seat-row-gap"></div>
+      ${row.map(seat => {
+        const isSelected = selectedSeats.includes(seat.seatId);
+        const statusClass = seat.status === "booked" ? "booked" : isSelected ? "selected" : "available";
+        const tooltip = seat.status === "booked" ? "Taken" : isSelected ? "Click to deselect" : `Row ${seat.row}, Seat ${seat.number}`;
+        return `<div class="seat ${statusClass} ${seat.type}" 
+          title="${tooltip}" 
+          data-id="${seat.seatId}"
+          onclick="toggleSeat('${seat.seatId}','${seat.type}','${seat.status}')">${seat.number}</div>`;
+      }).join("")}
+    </div>`).join("");
+}
+
+function toggleSeat(seatId, type, status) {
+  if (status === "booked") { showToast("This seat is already taken.", "warning"); return; }
+
+  if (selectedSeats.includes(seatId)) {
+    selectedSeats = selectedSeats.filter(s => s !== seatId);
+  } else {
+    if (selectedSeats.length >= needed) {
+      showToast(`You can only select ${needed} seat${needed > 1 ? "s" : ""} for this booking.`, "warning");
+      return;
+    }
+    selectedSeats.push(seatId);
+  }
+  renderSeatGrid();
+  updateSelectedPanel();
+  if (!timerInterval && selectedSeats.length > 0) startTimer();
+}
+
+function updateSelectedPanel() {
+  const listEl = document.getElementById("selected-seats-list");
+  const badge = document.getElementById("sel-count-badge");
+  const btn = document.getElementById("proceed-btn");
+  const validMsg = document.getElementById("seat-validation-msg");
+
+  badge.textContent = `${selectedSeats.length} / ${needed}`;
+
+  if (!selectedSeats.length) {
+    listEl.innerHTML = `<p style="font-size:.85rem;color:var(--muted);">Click seats on the map to select them.</p>`;
+  } else {
+    listEl.innerHTML = selectedSeats.map(id => `
+      <div class="seat-chip">${id}
+        <button onclick="deselectSeat('${id}')" title="Remove">×</button>
+      </div>`).join("");
+  }
+
+  const exact = selectedSeats.length === needed;
+  if (selectedSeats.length === 0) {
+    validMsg.innerHTML = "";
+  } else if (selectedSeats.length < needed) {
+    validMsg.innerHTML = `<div class="alert alert-warning"><span class="alert-icon">⚠</span><span>Please select ${needed - selectedSeats.length} more seat(s).</span></div>`;
+  } else if (exact) {
+    validMsg.innerHTML = `<div class="alert alert-success"><span class="alert-icon">✓</span><span>Seats confirmed! Ready to proceed.</span></div>`;
+  }
+
+  btn.disabled = !exact;
+  updateSummaryCard();
+}
+
+function deselectSeat(id) {
+  selectedSeats = selectedSeats.filter(s => s !== id);
+  renderSeatGrid();
+  updateSelectedPanel();
+}
+
+function updateSummaryCard() {
+  const body = document.getElementById("seat-summary-body");
+  const sub = ticketType.ticketPrice * needed;
+  const tax = sub * 0.08;
+  body.innerHTML = `
+    <div class="summary-row"><span class="label">Event</span><span style="text-align:right;font-size:.83rem;">${escHtml(event.eventName)}</span></div>
+    <div class="summary-row"><span class="label">Ticket Type</span><span>${escHtml(ticketType.ticketType)}</span></div>
+    <div class="summary-row"><span class="label">Qty × Price</span><span>${needed} × ${formatCurrency(ticketType.ticketPrice)}</span></div>
+    <div class="summary-row"><span class="label">Seats</span><span>${selectedSeats.length ? selectedSeats.join(", ") : "Not selected"}</span></div>
+    <hr style="margin:10px 0;border:none;border-top:1px solid var(--border);">
+    <div class="summary-row"><span class="label">Subtotal</span><span>${formatCurrency(sub)}</span></div>
+    <div class="summary-row"><span class="label">Tax (8%)</span><span>${formatCurrency(tax)}</span></div>
+    <div class="summary-row total"><span><strong>Total</strong></span><span><strong>${formatCurrency(sub + tax)}</strong></span></div>`;
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    const m = Math.floor(timerSeconds / 60);
+    const s = timerSeconds % 60;
+    const display = document.getElementById("timer-display");
+    if (display) display.textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+    const timerEl = document.getElementById("reservation-timer");
+    if (timerSeconds <= 60 && timerEl) timerEl.style.background = "linear-gradient(135deg,var(--danger),#dc2626)";
+    if (timerSeconds <= 0) {
+      clearInterval(timerInterval);
+      showToast("Your seat reservation has expired. Please start again.", "error", 6000);
+      setTimeout(() => window.location.href = `event-details.html?eventId=${event.eventId}`, 3000);
+    }
+  }, 1000);
+}
+
+function proceedToCheckout() {
+  if (selectedSeats.length !== needed) {
+    showToast(`Please select exactly ${needed} seat(s).`, "warning");
+    return;
+  }
+  clearInterval(timerInterval);
+  const sub = ticketType.ticketPrice * needed;
+  const tax = sub * 0.08;
+  AppState.currentBooking.selectedSeats = selectedSeats;
+  AppState.currentBooking.subtotal = sub;
+  AppState.currentBooking.taxAmount = tax;
+  AppState.currentBooking.totalAmount = sub + tax;
+  saveBookingState();
+  window.location.href = "checkout.html";
+}
+
+// Init
+renderProgressBar("booking-progress", 2);
+renderSeatGrid();
+updateSelectedPanel();
+updateNotifBell();
+</script>
+</body>
+</html>

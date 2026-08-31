@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Confirmed — TicketHub</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .confetti { position:fixed;top:0;left:0;right:0;pointer-events:none;z-index:9999;overflow:hidden;height:100vh; }
+    .confetti-piece { position:absolute;width:10px;height:10px;border-radius:2px;animation:fall linear forwards; }
+    @keyframes fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1;} 100%{transform:translateY(100vh) rotate(720deg);opacity:0;} }
+    .conf-colors { color:#6c3bfa; }
+    .email-sent-badge { background:linear-gradient(135deg,var(--success),#16a34a);color:#fff;border-radius:var(--radius);padding:16px 24px;display:flex;align-items:center;gap:14px;margin-bottom:24px; }
+    .actions-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px; }
+    .ticket-print-area { max-width:560px;margin:0 auto; }
+    @media print {
+      .navbar,.no-print { display:none!important; }
+      .page-content { padding-top:0; }
+      .ticket-print-area { max-width:100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="confetti" id="confetti"></div>
+
+<nav class="navbar no-print">
+  <div class="container">
+    <a class="nav-logo" href="../index.html">
+      <div class="nav-logo-icon">🎭</div>
+      <span class="nav-logo-text">Ticket<span>Hub</span></span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="../index.html">Browse More Events</a>
+      <a class="nav-link" href="cancellation.html">My Bookings</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page-content">
+  <div class="container-sm">
+
+    <!-- Progress -->
+    <div id="booking-progress" class="mb-32 no-print"></div>
+
+    <!-- Email sent notification -->
+    <div class="email-sent-badge no-print" id="email-badge">
+      <span style="font-size:2rem;">📧</span>
+      <div>
+        <p style="font-weight:700;font-size:.95rem;">Confirmation sent!</p>
+        <p style="font-size:.83rem;opacity:.85;" id="email-sent-to">A booking confirmation has been emailed to you.</p>
+      </div>
+    </div>
+
+    <!-- Confirmation Hero -->
+    <div class="confirmation-hero">
+      <div class="confirmation-icon">✓</div>
+      <h1 style="font-size:2rem;font-weight:800;margin-bottom:8px;">Booking Confirmed!</h1>
+      <p style="color:rgba(255,255,255,.65);font-size:.95rem;">Your tickets have been successfully booked and reserved.</p>
+      <div class="booking-number-display" id="booking-number-display">TKT-2026-—</div>
+      <p style="font-size:.8rem;color:rgba(255,255,255,.4);margin-top:8px;">Keep this number for your records</p>
+    </div>
+
+    <!-- Ticket Card -->
+    <div class="ticket-print-area">
+      <div class="ticket-card" id="ticket-card">
+        <div class="ticket-header" id="ticket-header">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <p style="font-size:.78rem;opacity:.7;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Event Ticket</p>
+              <h2 id="ticket-event-name">—</h2>
+            </div>
+            <div style="text-align:right;font-size:.8rem;opacity:.7;" id="ticket-status-badge">
+              <span style="background:rgba(34,197,94,.25);color:#4ade80;padding:4px 12px;border-radius:20px;font-weight:700;">✓ CONFIRMED</span>
+            </div>
+          </div>
+        </div>
+        <div class="ticket-body" id="ticket-body">
+          <!-- Rows will be injected -->
+        </div>
+        <div class="ticket-divider">
+          <div class="ticket-divider-circle"></div>
+        </div>
+        <div class="ticket-qr" id="ticket-qr">
+          <p style="font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Scan to verify</p>
+          <div id="qr-placeholder"></div>
+          <p style="font-size:.72rem;color:var(--muted);font-family:var(--font-mono);" id="qr-code-text">—</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment Summary -->
+    <div class="card mt-24 no-print">
+      <div class="card-header"><h3 style="font-size:1rem;font-weight:700;">💳 Payment Summary</h3></div>
+      <div class="card-body" id="payment-summary"></div>
+    </div>
+
+    <!-- Notification List -->
+    <div class="card mt-16 no-print">
+      <div class="card-header"><h3 style="font-size:1rem;font-weight:700;">📋 Booking Notifications</h3></div>
+      <div class="card-body" id="notif-log"></div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions-grid no-print">
+      <button class="btn btn-primary btn-lg" onclick="window.print()">🖨 Print / Save Ticket</button>
+      <a class="btn btn-outline btn-lg" href="cancellation.html">📋 View My Bookings</a>
+      <a class="btn btn-ghost btn-lg" href="../index.html">🔍 Browse More Events</a>
+      <a class="btn btn-ghost btn-lg" href="support.html">🎧 Contact Support</a>
+    </div>
+
+    <!-- Important Info -->
+    <div class="card mt-24 no-print">
+      <div class="card-body">
+        <h4 style="font-weight:700;margin-bottom:12px;">📌 Important Information</h4>
+        <ul style="display:flex;flex-direction:column;gap:10px;font-size:.88rem;color:var(--muted);">
+          <li>📱 Present your QR code at the venue entrance for entry.</li>
+          <li>⏰ Arrive at least 30 minutes before the event starts.</li>
+          <li>🎟 This ticket is valid for one-time use only.</li>
+          <li>❌ Cancellations may be eligible for a refund — see our <a href="cancellation.html" style="color:var(--primary);">cancellation policy</a>.</li>
+          <li>📧 A full copy of your booking has been sent to your email.</li>
+          <li>🎧 For any assistance, contact our <a href="support.html" style="color:var(--primary);">support team</a>.</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/app.js"></script>
+<script>
+const confirmData = JSON.parse(localStorage.getItem("tkb_confirmation") || "null");
+
+if (!confirmData) {
+  document.getElementById("booking-progress").innerHTML = "";
+  const root = document.querySelector(".page-content");
+  root.innerHTML = `<div class="container-sm" style="text-align:center;padding:80px 24px;">
+    <div style="font-size:4rem;margin-bottom:20px;">🎟</div>
+    <h2 style="margin-bottom:12px;">No booking found</h2>
+    <p style="color:var(--muted);margin-bottom:24px;">Please complete a booking first.</p>
+    <a class="btn btn-primary" href="../index.html">Browse Events</a>
+  </div>`;
+} else {
+  const { booking, payment, event, schedule, venue } = confirmData;
+
+  // Render progress
+  renderProgressBar("booking-progress", 4);
+
+  // Set booking number
+  document.getElementById("booking-number-display").textContent = booking.bookingNumber;
+  document.getElementById("qr-code-text").textContent = booking.bookingNumber;
+  document.getElementById("ticket-event-name").textContent = event.eventName;
+
+  // Email badge
+  const emailBadge = document.getElementById("email-sent-to");
+  if (emailBadge) emailBadge.textContent = `Confirmation email sent to ${booking.attendee.email}`;
+
+  // Ticket body
+  const tbody = document.getElementById("ticket-body");
+  tbody.innerHTML = `
+    <div class="ticket-row"><span class="tl">Date</span><span class="tv">${formatDate(schedule.date)}</span></div>
+    <div class="ticket-row"><span class="tl">Time</span><span class="tv">${formatTime(schedule.time)}</span></div>
+    <div class="ticket-row"><span class="tl">Venue</span><span class="tv">${escHtml(venue?.venueName || "—")}</span></div>
+    <div class="ticket-row"><span class="tl">Location</span><span class="tv">${escHtml(venue?.location || "—")}</span></div>
+    <div class="ticket-row"><span class="tl">Ticket Type</span><span class="tv">${escHtml(booking.ticketType)}</span></div>
+    <div class="ticket-row"><span class="tl">Seats</span><span class="tv">${booking.selectedSeats.join(", ")}</span></div>
+    <div class="ticket-row"><span class="tl">Quantity</span><span class="tv">${booking.ticketQuantity} Ticket${booking.ticketQuantity > 1 ? "s" : ""}</span></div>
+    <div class="ticket-row"><span class="tl">Attendee</span><span class="tv">${escHtml(booking.attendee.fullName)}</span></div>
+    <div class="ticket-row"><span class="tl">Email</span><span class="tv">${escHtml(booking.attendee.email)}</span></div>
+    <div class="ticket-row" style="font-size:1rem;"><span class="tl"><strong>Total Paid</strong></span><span class="tv" style="color:var(--primary);font-weight:800;font-size:1.1rem;">${formatCurrency(booking.totalAmount)}</span></div>`;
+
+  // QR Code
+  document.getElementById("qr-placeholder").innerHTML = generateQRPlaceholder(booking.bookingNumber);
+
+  // Payment summary
+  const psEl = document.getElementById("payment-summary");
+  psEl.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div><p style="font-size:.78rem;color:var(--muted);margin-bottom:3px;">Payment ID</p><p style="font-weight:700;font-family:var(--font-mono);font-size:.88rem;">${escHtml(payment.paymentId)}</p></div>
+      <div><p style="font-size:.78rem;color:var(--muted);margin-bottom:3px;">Method</p><p style="font-weight:600;">${escHtml(payment.paymentMethod)}</p></div>
+      <div><p style="font-size:.78rem;color:var(--muted);margin-bottom:3px;">Transaction ID</p><p style="font-weight:700;font-family:var(--font-mono);font-size:.88rem;">${escHtml(payment.transactionId)}</p></div>
+      <div><p style="font-size:.78rem;color:var(--muted);margin-bottom:3px;">Status</p><span class="badge badge-success">✓ ${escHtml(payment.paymentStatus)}</span></div>
+      <div><p style="font-size:.78rem;color:var(--muted);margin-bottom:3px;">Subtotal</p><p style="font-weight:600;">${formatCurrency(booking.subtotal)}</p></div>
+      ${booking.discountAmount > 0 ? `<div><p style="font-size:.78rem;color:var(--muted);margin-bottom:3px;">Discount (${escHtml(booking.discountCode)})</p><p style="font-weight:600;color:var(--success);">−${formatCurrency(booking.discountAmount)}</p></div>` : ""}
+      <div><p style="font-size:.78rem;color:var(--muted);margin-bottom:3px;">Tax (8%)</p><p style="font-weight:600;">${formatCurrency(booking.taxAmount)}</p></div>
+      <div><p style="font-size:.78rem;color:var(--muted);margin-bottom:3px;">Total Paid</p><p style="font-weight:800;font-size:1.1rem;color:var(--primary);">${formatCurrency(booking.totalAmount)}</p></div>
+    </div>`;
+
+  // Notifications log
+  const notifLog = document.getElementById("notif-log");
+  const notifItems = [
+    { icon:"✅", title:"Booking Confirmed", msg:`Booking ${booking.bookingNumber} confirmed for ${event.eventName}.`, time: new Date().toISOString() },
+    { icon:"💳", title:"Payment Successful", msg:`${formatCurrency(booking.totalAmount)} paid via ${payment.paymentMethod}. Transaction: ${payment.transactionId}`, time: new Date().toISOString() },
+    { icon:"📧", title:"Confirmation Email Sent", msg:`Email sent to ${booking.attendee.email} with ticket and QR code.`, time: new Date().toISOString() },
+    { icon:"🎟", title:"Ticket Reserved", msg:`${booking.ticketQuantity} seat(s) (${booking.selectedSeats.join(", ")}) reserved at ${venue?.venueName}.`, time: new Date().toISOString() }
+  ];
+  notifLog.innerHTML = notifItems.map(n => `
+    <div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:1.3rem;">${n.icon}</span>
+      <div>
+        <p style="font-weight:700;font-size:.88rem;">${escHtml(n.title)}</p>
+        <p style="font-size:.83rem;color:var(--muted);margin-top:2px;">${escHtml(n.msg)}</p>
+        <p style="font-size:.75rem;color:var(--muted);margin-top:4px;">${formatDateTime(n.time)}</p>
+      </div>
+    </div>`).join("");
+
+  // Confetti
+  launchConfetti();
+  updateNotifBell();
+}
+
+function launchConfetti() {
+  const colors = ["#6c3bfa","#f97316","#22c55e","#f59e0b","#06b6d4","#ec4899"];
+  const container = document.getElementById("confetti");
+  for (let i = 0; i < 80; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti-piece";
+    piece.style.left = Math.random() * 100 + "vw";
+    piece.style.top = "-20px";
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.width = (Math.random() * 10 + 5) + "px";
+    piece.style.height = (Math.random() * 10 + 5) + "px";
+    piece.style.animationDuration = (Math.random() * 3 + 2) + "s";
+    piece.style.animationDelay = Math.random() * 2 + "s";
+    piece.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+    container.appendChild(piece);
+  }
+  setTimeout(() => container.innerHTML = "", 6000);
+}
+</script>
+</body>
+</html>

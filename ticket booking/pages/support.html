@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Support — TicketHub</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .support-hero { background:linear-gradient(135deg,var(--dark) 0%,var(--dark-3) 60%,rgba(108,59,250,.25) 100%);color:#fff;padding:100px 0 60px;text-align:center; }
+    .support-hero h1 { font-size:2.4rem;font-weight:800;margin-bottom:12px; }
+    .support-hero p { color:rgba(255,255,255,.65);font-size:1rem;max-width:480px;margin:0 auto 32px; }
+    .contact-cards { display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-bottom:40px; }
+    .contact-card { background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:28px 24px;text-align:center;box-shadow:var(--shadow);transition:all var(--transition); }
+    .contact-card:hover { transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--primary); }
+    .contact-card .cc-icon { font-size:2.4rem;margin-bottom:12px; }
+    .contact-card h4 { font-size:1rem;font-weight:700;margin-bottom:6px; }
+    .contact-card p { font-size:.85rem;color:var(--muted);margin-bottom:14px;line-height:1.5; }
+    .faq-item { border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden; }
+    .faq-question { padding:16px 20px;font-weight:600;font-size:.92rem;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:background var(--transition); }
+    .faq-question:hover { background:var(--light-2); }
+    .faq-question.open { background:var(--primary-light);color:var(--primary); }
+    .faq-arrow { transition:transform var(--transition); }
+    .faq-question.open .faq-arrow { transform:rotate(180deg); }
+    .faq-answer { display:none;padding:0 20px 16px;font-size:.88rem;color:var(--muted);line-height:1.7; }
+    .faq-answer.open { display:block; }
+    .ticket-status-result { background:var(--light-2);border-radius:var(--radius);padding:24px;margin-top:20px;display:none; }
+    .ticket-steps { display:flex;gap:0;flex-direction:column; }
+    .ticket-step { display:flex;gap:16px;padding:12px 0; }
+    .ticket-step-icon { width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0; }
+    .step-done { background:var(--success);color:#fff; }
+    .step-active { background:var(--primary);color:#fff;animation:pulse-sm 1.5s infinite; }
+    .step-pending { background:var(--border);color:var(--muted); }
+    @keyframes pulse-sm { 0%,100%{box-shadow:0 0 0 0 rgba(108,59,250,.4)} 50%{box-shadow:0 0 0 8px rgba(108,59,250,0)} }
+    .form-section { background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:32px;box-shadow:var(--shadow); }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container">
+    <a class="nav-logo" href="../index.html">
+      <div class="nav-logo-icon">🎭</div>
+      <span class="nav-logo-text">Ticket<span>Hub</span></span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link" href="../index.html">Browse Events</a>
+      <a class="nav-link active" href="support.html">Support</a>
+      <a class="nav-link" href="cancellation.html">My Bookings</a>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-notif" title="Notifications">🔔<span class="notif-count" id="notif-count">0</span></button>
+      <a class="btn-portal" href="portal.html">Work Portal</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Support Hero -->
+<div class="support-hero">
+  <div class="container">
+    <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(108,59,250,.2);border:1px solid rgba(108,59,250,.4);color:#c4b5fd;padding:6px 16px;border-radius:20px;font-size:.82rem;font-weight:600;margin-bottom:16px;">🎧 Customer Support</div>
+    <h1>How Can We Help You?</h1>
+    <p>Our support team is available 24/7 to assist with bookings, payments, and any other issues you may have.</p>
+    <div style="max-width:500px;margin:0 auto;">
+      <div style="display:flex;gap:10px;">
+        <input type="text" id="quick-search" class="form-control" placeholder="Search FAQs or enter booking number..." style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff;" oninput="searchFAQ(this.value)">
+        <button class="btn btn-primary" onclick="searchFAQ(document.getElementById('quick-search').value)">Search</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section-sm">
+  <div class="container">
+
+    <!-- Contact Cards -->
+    <div class="contact-cards">
+      <div class="contact-card">
+        <div class="cc-icon">💬</div>
+        <h4>Live Chat</h4>
+        <p>Chat with our support agents in real time for immediate assistance.</p>
+        <button class="btn btn-primary btn-sm btn-block" onclick="openLiveChat()">Start Chat</button>
+      </div>
+      <div class="contact-card">
+        <div class="cc-icon">📧</div>
+        <h4>Email Support</h4>
+        <p>Send us a detailed message and we'll reply within 24 hours.</p>
+        <button class="btn btn-outline btn-sm btn-block" onclick="document.getElementById('contact-form-section').scrollIntoView({behavior:'smooth'})">Send Email</button>
+      </div>
+      <div class="contact-card">
+        <div class="cc-icon">📞</div>
+        <h4>Phone Support</h4>
+        <p>Speak directly with our team for urgent booking issues.</p>
+        <a class="btn btn-outline btn-sm btn-block" href="tel:+18005551234">+1-800-555-1234</a>
+      </div>
+      <div class="contact-card">
+        <div class="cc-icon">🎟</div>
+        <h4>Track Ticket</h4>
+        <p>Check the status of your support ticket or booking lookup.</p>
+        <button class="btn btn-outline btn-sm btn-block" onclick="document.getElementById('track-section').scrollIntoView({behavior:'smooth'})">Track Ticket</button>
+      </div>
+    </div>
+
+    <div class="grid-2" style="gap:32px;align-items:start;">
+
+      <!-- Left: Submit Support Request -->
+      <div>
+        <div id="contact-form-section" class="form-section">
+          <h3 style="font-size:1.2rem;font-weight:800;margin-bottom:6px;">Submit a Support Request</h3>
+          <p style="color:var(--muted);font-size:.88rem;margin-bottom:24px;">Fill in the details below and our team will get back to you promptly.</p>
+
+          <div id="support-success" class="alert alert-success mb-24" style="display:none;">
+            <span class="alert-icon">✅</span>
+            <div>
+              <p style="font-weight:700;">Support ticket submitted!</p>
+              <p style="font-size:.85rem;" id="support-ticket-ref"></p>
+            </div>
+          </div>
+
+          <form id="support-form" onsubmit="submitSupport(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Full Name <span>*</span></label>
+                <input class="form-control" id="s-name" type="text" placeholder="John Smith" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email Address <span>*</span></label>
+                <input class="form-control" id="s-email" type="email" placeholder="john@example.com" required>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Phone Number</label>
+                <input class="form-control" id="s-phone" type="tel" placeholder="+1-555-0100">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Booking Number</label>
+                <input class="form-control" id="s-booking" type="text" placeholder="TKT-2026-XXXXXX" oninput="lookupBooking()">
+              </div>
+            </div>
+
+            <!-- Booking preview if found -->
+            <div id="booking-preview" style="display:none;margin-bottom:16px;"></div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Issue Type <span>*</span></label>
+                <select class="form-control" id="s-issue" required>
+                  <option value="">Select issue type</option>
+                  <option>Booking Modification</option>
+                  <option>Payment Issue</option>
+                  <option>Seat Issue</option>
+                  <option>Cancellation Request</option>
+                  <option>Refund Request</option>
+                  <option>Ticket Not Received</option>
+                  <option>Event Information</option>
+                  <option>Technical Problem</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Priority</label>
+                <select class="form-control" id="s-priority">
+                  <option value="Low">Low — General inquiry</option>
+                  <option value="Medium" selected>Medium — Issue affecting booking</option>
+                  <option value="High">High — Urgent / Payment issue</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Subject <span>*</span></label>
+              <input class="form-control" id="s-subject" type="text" placeholder="Brief summary of the issue" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Message <span>*</span></label>
+              <textarea class="form-control" id="s-message" rows="5" placeholder="Please describe your issue in detail..." required style="resize:vertical;"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Preferred Response Method</label>
+              <select class="form-control" id="s-response">
+                <option value="email">Email</option>
+                <option value="phone">Phone</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg btn-block">🎧 Submit Support Request</button>
+          </form>
+        </div>
+
+        <!-- Track Ticket Section -->
+        <div id="track-section" class="form-section mt-24">
+          <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">Track Your Support Ticket</h3>
+          <p style="color:var(--muted);font-size:.85rem;margin-bottom:16px;">Enter your ticket ID or booking number to check the status.</p>
+          <div style="display:flex;gap:10px;margin-bottom:16px;">
+            <input class="form-control" id="track-input" type="text" placeholder="SUP001 or TKT-2026-XXXXXX">
+            <button class="btn btn-outline" onclick="trackTicket()">Track</button>
+          </div>
+          <div id="track-result"></div>
+        </div>
+      </div>
+
+      <!-- Right: FAQs -->
+      <div>
+        <h3 style="font-size:1.2rem;font-weight:800;margin-bottom:20px;">Frequently Asked Questions</h3>
+        <div id="faq-list"></div>
+
+        <!-- Booking Lookup -->
+        <div class="form-section mt-24">
+          <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">Quick Booking Lookup</h3>
+          <p style="color:var(--muted);font-size:.85rem;margin-bottom:16px;">Find your booking details by number.</p>
+          <div style="display:flex;gap:10px;">
+            <input class="form-control" id="lookup-num" type="text" placeholder="TKT-2026-XXXXXX">
+            <button class="btn btn-outline" onclick="lookupBookingById()">Find</button>
+          </div>
+          <div id="lookup-result" style="margin-top:16px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© 2026 TicketHub. All rights reserved.</span>
+      <div style="display:flex;gap:16px;">
+        <a href="../index.html" style="color:rgba(255,255,255,.4);">Home</a>
+        <a href="cancellation.html" style="color:rgba(255,255,255,.4);">My Bookings</a>
+        <a href="portal.html" style="color:rgba(255,255,255,.4);">Work Portal</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="../js/data.js"></script>
+<script src="../js/app.js"></script>
+<script>
+const faqs = [
+  { q: "How do I cancel my booking and get a refund?", a: "You can cancel your booking by visiting the 'My Bookings' page and selecting the cancellation option. Refunds are processed within 5-7 business days depending on your payment method. A cancellation fee may apply based on how close to the event date you cancel." },
+  { q: "I didn't receive my booking confirmation email.", a: "Please check your spam or junk folder first. If it's not there, visit 'My Bookings' and use your booking number to retrieve your ticket. You can also submit a support request here and we'll resend it within 1 hour." },
+  { q: "Can I change the seats I selected?", a: "Seat changes are subject to availability and must be requested at least 48 hours before the event. Please submit a support ticket with your booking number and preferred new seats and our team will assist you." },
+  { q: "My payment was charged but I didn't get a booking confirmation.", a: "This is usually a temporary technical issue. Wait 10 minutes and check your email again including spam. If still not resolved, contact us with your payment transaction ID and we will investigate immediately — this is high priority." },
+  { q: "Can I transfer my ticket to someone else?", a: "Yes, ticket transfers are allowed up to 24 hours before the event. The new attendee's details must match the ID they bring to the venue. Contact support with your booking number and the new attendee's details to process the transfer." },
+  { q: "What payment methods do you accept?", a: "We accept all major credit cards (Visa, Mastercard, American Express), debit cards, PayPal, Apple Pay, and Google Pay. All payments are processed securely with 256-bit SSL encryption." },
+  { q: "How long does a refund take to process?", a: "Refunds typically appear in your account within 5-7 business days for credit/debit cards. PayPal refunds appear within 1-3 business days. Digital wallet refunds are typically instant to 24 hours." },
+  { q: "What is the ticket booking fee?", a: "Our booking fee is already included in the displayed ticket price — there are no hidden charges. The price you see is the price you pay, including all applicable taxes and booking fees." }
+];
+
+let filteredFaqs = [...faqs];
+
+function renderFAQs(list = faqs) {
+  const el = document.getElementById("faq-list");
+  el.innerHTML = list.length
+    ? list.map((f, i) => `
+        <div class="faq-item">
+          <div class="faq-question" id="fq-${i}" onclick="toggleFAQ(${i})">
+            <span>${escHtml(f.q)}</span>
+            <span class="faq-arrow">▼</span>
+          </div>
+          <div class="faq-answer" id="fa-${i}">${escHtml(f.a)}</div>
+        </div>`).join("")
+    : `<div class="empty-state" style="padding:32px 16px;"><div class="empty-icon">🔍</div><p class="empty-title">No results found</p><button class="btn btn-outline btn-sm mt-12" onclick="renderFAQs()">Show all FAQs</button></div>`;
+}
+
+function toggleFAQ(i) {
+  const q = document.getElementById(`fq-${i}`);
+  const a = document.getElementById(`fa-${i}`);
+  const isOpen = q.classList.contains("open");
+  // Close all
+  document.querySelectorAll(".faq-question.open").forEach(el => el.classList.remove("open"));
+  document.querySelectorAll(".faq-answer.open").forEach(el => el.classList.remove("open"));
+  if (!isOpen) { q.classList.add("open"); a.classList.add("open"); }
+}
+
+function searchFAQ(query) {
+  if (!query.trim()) { renderFAQs(); return; }
+  const q = query.toLowerCase();
+  const filtered = faqs.filter(f => f.q.toLowerCase().includes(q) || f.a.toLowerCase().includes(q));
+  renderFAQs(filtered);
+}
+
+function lookupBooking() {
+  const num = (document.getElementById("s-booking")?.value || "").trim();
+  const preview = document.getElementById("booking-preview");
+  if (!num || num.length < 10) { preview.style.display = "none"; return; }
+  const b = getBookingByNumber(num);
+  if (b) {
+    const ev = getEventById(b.eventId);
+    const sch = getScheduleById(b.scheduleId);
+    preview.style.display = "block";
+    preview.innerHTML = `
+      <div class="alert alert-info">
+        <span class="alert-icon">🎟</span>
+        <div>
+          <p style="font-weight:700;font-size:.9rem;">${escHtml(ev?.eventName||"—")}</p>
+          <p style="font-size:.82rem;">${sch ? formatDateShort(sch.date) : ""} · ${b.ticketType} × ${b.ticketQuantity} · ${statusBadge(b.bookingStatus)}</p>
+        </div>
+      </div>`;
+    // Pre-fill name and email
+    if (b.attendee?.fullName) document.getElementById("s-name").value = b.attendee.fullName;
+    if (b.attendee?.email) document.getElementById("s-email").value = b.attendee.email;
+  } else if (num.length >= 14) {
+    preview.style.display = "block";
+    preview.innerHTML = `<div class="alert alert-warning"><span class="alert-icon">⚠</span><span>Booking number not found. Please check and try again.</span></div>`;
+  }
+}
+
+function lookupBookingById() {
+  const num = (document.getElementById("lookup-num")?.value || "").trim();
+  const result = document.getElementById("lookup-result");
+  if (!num) { showToast("Enter a booking number.", "warning"); return; }
+  const b = getBookingByNumber(num);
+  if (!b) { result.innerHTML = `<div class="alert alert-danger"><span class="alert-icon">❌</span><span>No booking found for <strong>${escHtml(num)}</strong>. Please check the number.</span></div>`; return; }
+  const ev = getEventById(b.eventId);
+  const sch = getScheduleById(b.scheduleId);
+  const venue = ev ? getVenueById(ev.venueId) : null;
+  const pay = getPaymentByBooking(num);
+  result.innerHTML = `
+    <div style="background:var(--light-2);border-radius:var(--radius);padding:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <span style="font-family:var(--font-mono);font-weight:700;font-size:.9rem;">${escHtml(b.bookingNumber)}</span>
+        ${statusBadge(b.bookingStatus)}
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.85rem;">
+        <div><p style="color:var(--muted);font-size:.75rem;">Event</p><p style="font-weight:600;">${escHtml(ev?.eventName||"—")}</p></div>
+        <div><p style="color:var(--muted);font-size:.75rem;">Date</p><p style="font-weight:600;">${sch ? formatDateShort(sch.date) : "—"}</p></div>
+        <div><p style="color:var(--muted);font-size:.75rem;">Attendee</p><p style="font-weight:600;">${escHtml(b.attendee?.fullName||"—")}</p></div>
+        <div><p style="color:var(--muted);font-size:.75rem;">Seats</p><p style="font-weight:600;">${(b.selectedSeats||[]).join(", ")||"—"}</p></div>
+        <div><p style="color:var(--muted);font-size:.75rem;">Total</p><p style="font-weight:700;color:var(--primary);">${formatCurrency(b.totalAmount)}</p></div>
+        <div><p style="color:var(--muted);font-size:.75rem;">Payment</p><p style="font-weight:600;">${pay ? statusBadge(pay.paymentStatus) : "—"}</p></div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px;">
+        <a class="btn btn-primary btn-sm" href="cancellation.html">Manage Booking</a>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('s-booking').value='${escHtml(b.bookingNumber)}';lookupBooking();document.getElementById('contact-form-section').scrollIntoView({behavior:'smooth'})">Get Support</button>
+      </div>
+    </div>`;
+}
+
+function trackTicket() {
+  const input = (document.getElementById("track-input")?.value || "").trim().toUpperCase();
+  const result = document.getElementById("track-result");
+  if (!input) { showToast("Enter a ticket ID or booking number.", "warning"); return; }
+
+  const ticket = supportTickets.find(t => t.ticketId.toUpperCase() === input || t.bookingNumber.toUpperCase() === input);
+  if (ticket) {
+    const steps = [
+      { label: "Ticket Received", done: true },
+      { label: "Under Review", done: ticket.status !== "Open" },
+      { label: "In Progress", done: ticket.status === "In Progress" || ticket.status === "Resolved" || ticket.status === "Closed" },
+      { label: "Resolved", done: ticket.status === "Resolved" || ticket.status === "Closed" }
+    ];
+    const activeIdx = steps.findLastIndex(s => s.done);
+    result.innerHTML = `
+      <div style="background:var(--light-2);border-radius:var(--radius);padding:20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <span style="font-weight:700;">${escHtml(ticket.ticketId)}</span>
+          <span class="badge ${ticket.priority==="High"?"badge-danger":ticket.priority==="Medium"?"badge-warning":"badge-success"}">${ticket.priority}</span>
+        </div>
+        <p style="font-size:.85rem;margin-bottom:4px;"><strong>${escHtml(ticket.issueType)}</strong></p>
+        <p style="font-size:.82rem;color:var(--muted);margin-bottom:16px;">${escHtml(ticket.description)}</p>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${steps.map((s,i) => `
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:${s.done?'var(--success)':i===activeIdx+1?'var(--primary)':'var(--border)'};display:flex;align-items:center;justify-content:center;font-size:.75rem;color:${s.done||i===activeIdx+1?'#fff':'var(--muted)'};flex-shrink:0;">${s.done?"✓":i+1}</div>
+              <span style="font-size:.88rem;font-weight:${s.done?'600':'400'};color:${s.done?'var(--text)':'var(--muted)'};">${escHtml(s.label)}</span>
+              ${i===activeIdx+1?'<span class="badge badge-primary" style="margin-left:auto;">Current</span>':""}
+            </div>`).join("")}
+        </div>
+        <p style="font-size:.78rem;color:var(--muted);margin-top:14px;">Assigned to: <strong>${escHtml(ticket.assignedTo||"Unassigned")}</strong> · Last updated: ${formatDateTime(ticket.updatedAt)}</p>
+      </div>`;
+  } else {
+    result.innerHTML = `<div class="alert alert-warning"><span class="alert-icon">⚠</span><span>No support ticket found for <strong>${escHtml(input)}</strong>.</span></div>`;
+  }
+}
+
+function submitSupport(e) {
+  e.preventDefault();
+  const name = document.getElementById("s-name").value.trim();
+  const email = document.getElementById("s-email").value.trim();
+  const issueType = document.getElementById("s-issue").value;
+  const subject = document.getElementById("s-subject").value.trim();
+  const message = document.getElementById("s-message").value.trim();
+  if (!name || !email || !issueType || !subject || !message) {
+    showToast("Please fill in all required fields.", "warning"); return;
+  }
+  if (!isValidEmail(email)) { showToast("Please enter a valid email.", "error"); return; }
+  showLoading("Submitting your request...");
+  setTimeout(() => {
+    const newTicket = {
+      ticketId: generateId("SUP"),
+      bookingNumber: document.getElementById("s-booking").value.trim() || "N/A",
+      customerName: name, customerEmail: email,
+      issueType, priority: document.getElementById("s-priority").value,
+      description: `Subject: ${subject}\n\n${message}`,
+      status: "Open", assignedTo: "Support Team",
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), notes: []
+    };
+    supportTickets.push(newTicket);
+    hideLoading();
+    document.getElementById("support-success").style.display = "flex";
+    document.getElementById("support-ticket-ref").textContent = `Your ticket ID is: ${newTicket.ticketId}. We'll respond to ${email} within 24 hours.`;
+    document.getElementById("support-form").reset();
+    document.getElementById("booking-preview").style.display = "none";
+    showToast(`Support ticket ${newTicket.ticketId} created. We'll contact you soon.`, "success", 6000);
+  }, 1500);
+}
+
+function openLiveChat() {
+  openModal("Live Chat", `
+    <div style="text-align:center;padding:24px 0;">
+      <div style="font-size:3rem;margin-bottom:16px;">💬</div>
+      <h3 style="margin-bottom:8px;">Connecting you to an agent...</h3>
+      <p style="color:var(--muted);font-size:.88rem;margin-bottom:20px;">Average wait time: <strong>under 2 minutes</strong></p>
+      <div class="spinner" style="margin:0 auto 16px;"></div>
+      <p style="font-size:.82rem;color:var(--muted);">Our agents are online and ready to help with your booking.</p>
+    </div>
+    <div style="background:var(--light-2);border-radius:var(--radius-sm);padding:14px;margin-top:8px;">
+      <p style="font-size:.8rem;color:var(--muted);text-align:center;">📞 Prefer phone? Call us at <a href="tel:+18005551234" style="color:var(--primary);font-weight:600;">+1-800-555-1234</a></p>
+    </div>`,
+    `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+     <button class="btn btn-primary" onclick="showToast('Connected to Agent Sarah!','success');closeModal()">Join Queue</button>`
+  );
+}
+
+// Init
+renderFAQs();
+updateNotifBell();
+</script>
+</body>
+</html>

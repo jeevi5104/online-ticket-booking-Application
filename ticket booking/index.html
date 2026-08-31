@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TicketHub — Book Entertainment Events Online</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .events-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px; }
+    .no-results { text-align:center; padding:64px 24px; color:var(--muted); }
+    .no-results .nr-icon { font-size:4rem; opacity:.3; margin-bottom:16px; }
+    .city-filter { display:flex; gap:8px; flex-wrap:wrap; }
+    .city-chip { padding:6px 16px; border-radius:20px; border:1px solid var(--border); background:transparent; font-size:.82rem; color:var(--muted); cursor:pointer; transition:all var(--transition); }
+    .city-chip:hover,.city-chip.active { background:var(--primary-light); border-color:var(--primary); color:var(--primary); }
+    .hero-visual { position:absolute; right:5%; top:50%; transform:translateY(-50%); opacity:.15; font-size:12rem; pointer-events:none; }
+    .featured-strip { background:linear-gradient(135deg,var(--primary-dark),var(--primary)); color:#fff; padding:14px 0; }
+    .featured-strip .container { display:flex; align-items:center; gap:16px; overflow:hidden; }
+    .featured-label { font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:2px; white-space:nowrap; opacity:.7; }
+    .featured-ticker { display:flex; gap:28px; overflow:hidden; white-space:nowrap; font-size:.88rem; font-weight:600; }
+    .featured-ticker span::before { content:'🎟 '; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="container">
+    <a class="nav-logo" href="index.html">
+      <div class="nav-logo-icon">🎭</div>
+      <span class="nav-logo-text">Ticket<span>Hub</span></span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link active" href="index.html">Browse Events</a>
+      <a class="nav-link" href="pages/support.html">Support</a>
+      <a class="nav-link" href="pages/cancellation.html">My Bookings</a>
+    </div>
+    <div class="nav-actions">
+      <button class="nav-notif" onclick="toggleNotifPanel()" title="Notifications">
+        🔔<span class="notif-count" id="notif-count">0</span>
+      </button>
+      <a class="btn-portal" href="pages/portal.html">Work Portal</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-visual">🎪</div>
+  <div class="container">
+    <div class="hero-badge">✨ Discover & Book Instantly</div>
+    <h1>Your World of<br>Live Entertainment</h1>
+    <p>Find tickets to the best movies, concerts, sports events, and cultural programs — all in one place.</p>
+    <div class="hero-search">
+      <input type="text" id="hero-search" placeholder="Search events, artists, venues..." oninput="handleSearch(this.value)">
+      <button class="btn btn-primary" onclick="handleSearch(document.getElementById('hero-search').value)">🔍 Search</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num">500+</div><div class="lbl">Events</div></div>
+      <div class="hero-stat"><div class="num">50K+</div><div class="lbl">Tickets Sold</div></div>
+      <div class="hero-stat"><div class="num">200+</div><div class="lbl">Venues</div></div>
+      <div class="hero-stat"><div class="num">98%</div><div class="lbl">Happy Customers</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Strip -->
+<div class="featured-strip">
+  <div class="container">
+    <span class="featured-label">🔥 Trending</span>
+    <div class="featured-ticker">
+      <span>Taylor Swift: Eras World Tour</span>
+      <span>NBA Finals 2026</span>
+      <span>Beyonce: Renaissance Tour</span>
+      <span>Bolshoi Ballet: Swan Lake</span>
+      <span>FIFA World Cup Qualifier</span>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div class="filter-tabs" id="category-tabs">
+        <button class="filter-tab active" data-cat="all" onclick="filterByCategory('all',this)">All Events <span class="filter-count" id="cnt-all">8</span></button>
+        <button class="filter-tab" data-cat="movie" onclick="filterByCategory('movie',this)">🎬 Movies <span class="filter-count" id="cnt-movie">3</span></button>
+        <button class="filter-tab" data-cat="concert" onclick="filterByCategory('concert',this)">🎵 Concerts <span class="filter-count" id="cnt-concert">3</span></button>
+        <button class="filter-tab" data-cat="sports" onclick="filterByCategory('sports',this)">🏆 Sports <span class="filter-count" id="cnt-sports">2</span></button>
+        <button class="filter-tab" data-cat="cultural" onclick="filterByCategory('cultural',this)">🎭 Cultural <span class="filter-count" id="cnt-cultural">1</span></button>
+      </div>
+      <div class="city-filter" id="city-filter">
+        <button class="city-chip active" data-city="all" onclick="filterByCity('all',this)">All Cities</button>
+        <button class="city-chip" data-city="New York" onclick="filterByCity('New York',this)">New York</button>
+        <button class="city-chip" data-city="Los Angeles" onclick="filterByCity('Los Angeles',this)">Los Angeles</button>
+        <button class="city-chip" data-city="Chicago" onclick="filterByCity('Chicago',this)">Chicago</button>
+        <button class="city-chip" data-city="Miami" onclick="filterByCity('Miami',this)">Miami</button>
+        <button class="city-chip" data-city="Seattle" onclick="filterByCity('Seattle',this)">Seattle</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Events Section -->
+<section class="section-sm">
+  <div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h2 class="section-title" id="section-heading">All Events</h2>
+        <p class="section-subtitle" id="section-sub">Showing <span id="result-count">8</span> events</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <span style="font-size:.85rem;color:var(--muted);">Sort by:</span>
+        <select class="form-control" style="width:auto;padding:8px 36px 8px 12px;" onchange="sortEvents(this.value)">
+          <option value="featured">Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="rating">Top Rated</option>
+          <option value="date">Upcoming</option>
+        </select>
+      </div>
+    </div>
+    <div class="events-grid" id="events-grid"></div>
+    <div class="no-results hidden" id="no-results">
+      <div class="nr-icon">🔍</div>
+      <h3>No events found</h3>
+      <p>Try adjusting your search or filters.</p>
+      <button class="btn btn-outline mt-16" onclick="resetFilters()">Clear Filters</button>
+    </div>
+  </div>
+</section>
+
+<!-- Why TicketHub -->
+<section class="section" style="background:var(--dark-2);color:#fff;">
+  <div class="container">
+    <div class="text-center mb-32">
+      <h2 style="font-size:2rem;font-weight:800;color:#fff;">Why Choose TicketHub?</h2>
+      <p style="color:rgba(255,255,255,.55);max-width:480px;margin:12px auto 0;">Everything you need for a seamless ticket booking experience.</p>
+    </div>
+    <div class="grid-4" style="gap:28px;">
+      <div style="text-align:center;padding:28px 20px;background:rgba(255,255,255,.04);border-radius:var(--radius);border:1px solid rgba(255,255,255,.06);">
+        <div style="font-size:2.5rem;margin-bottom:14px;">⚡</div>
+        <h4 style="color:#fff;margin-bottom:8px;">Instant Booking</h4>
+        <p style="font-size:.85rem;color:rgba(255,255,255,.45);line-height:1.6;">Book your seats in seconds with our streamlined checkout flow.</p>
+      </div>
+      <div style="text-align:center;padding:28px 20px;background:rgba(255,255,255,.04);border-radius:var(--radius);border:1px solid rgba(255,255,255,.06);">
+        <div style="font-size:2.5rem;margin-bottom:14px;">🔒</div>
+        <h4 style="color:#fff;margin-bottom:8px;">Secure Payments</h4>
+        <p style="font-size:.85rem;color:rgba(255,255,255,.45);line-height:1.6;">Your payments are encrypted and processed securely every time.</p>
+      </div>
+      <div style="text-align:center;padding:28px 20px;background:rgba(255,255,255,.04);border-radius:var(--radius);border:1px solid rgba(255,255,255,.06);">
+        <div style="font-size:2.5rem;margin-bottom:14px;">📱</div>
+        <h4 style="color:#fff;margin-bottom:8px;">Digital Tickets</h4>
+        <p style="font-size:.85rem;color:rgba(255,255,255,.45);line-height:1.6;">Get your QR code ticket instantly by email and on your device.</p>
+      </div>
+      <div style="text-align:center;padding:28px 20px;background:rgba(255,255,255,.04);border-radius:var(--radius);border:1px solid rgba(255,255,255,.06);">
+        <div style="font-size:2.5rem;margin-bottom:14px;">🎧</div>
+        <h4 style="color:#fff;margin-bottom:8px;">24/7 Support</h4>
+        <p style="font-size:.85rem;color:rgba(255,255,255,.45);line-height:1.6;">Our dedicated team is always available to help with your booking.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="nav-logo" href="index.html" style="margin-bottom:4px;">
+          <div class="nav-logo-icon">🎭</div>
+          <span class="nav-logo-text" style="font-size:1.1rem;">Ticket<span>Hub</span></span>
+        </a>
+        <p>Your premier destination for booking entertainment events. Movies, concerts, sports, and cultural programs — all in one place.</p>
+      </div>
+      <div>
+        <h4>Events</h4>
+        <ul>
+          <li><a href="#">Movies</a></li>
+          <li><a href="#">Concerts</a></li>
+          <li><a href="#">Sports</a></li>
+          <li><a href="#">Cultural</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Support</h4>
+        <ul>
+          <li><a href="pages/support.html">Contact Us</a></li>
+          <li><a href="pages/cancellation.html">My Bookings</a></li>
+          <li><a href="pages/cancellation.html">Cancellations</a></li>
+          <li><a href="#">FAQ</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#">About Us</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="pages/portal.html">Work Portal</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 TicketHub. All rights reserved.</span>
+      <span style="display:flex;gap:16px;">
+        <a href="#" style="color:rgba(255,255,255,.4);">Privacy</a>
+        <a href="#" style="color:rgba(255,255,255,.4);">Terms</a>
+        <a href="#" style="color:rgba(255,255,255,.4);">Cookies</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<!-- Notification Panel -->
+<div id="notif-panel" style="display:none;position:fixed;top:80px;right:24px;width:360px;background:#fff;border-radius:var(--radius);box-shadow:var(--shadow-lg);border:1px solid var(--border);z-index:1500;max-height:480px;overflow-y:auto;">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+    <h4 style="font-size:.95rem;">Notifications</h4>
+    <button onclick="clearNotifications()" style="font-size:.78rem;color:var(--primary);background:none;border:none;cursor:pointer;font-weight:600;">Clear all</button>
+  </div>
+  <div id="notif-list" style="padding:8px 0;"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  // ── State ────────────────────────────────────────────────
+  let activeCategory = "all";
+  let activeCity = "all";
+  let activeSearch = "";
+  let activeSort = "featured";
+  let notifPanelOpen = false;
+
+  const eventImages = {
+    "E001": "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?w=600&q=80",
+    "E002": "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=600&q=80",
+    "E003": "https://images.unsplash.com/photo-1546519638405-a2c85c4ec268?w=600&q=80",
+    "E004": "https://images.unsplash.com/photo-1518834107812-67b0b7c58434?w=600&q=80",
+    "E005": "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=600&q=80",
+    "E006": "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=600&q=80",
+    "E007": "https://images.unsplash.com/photo-1415201364774-f6f0bb35f28f?w=600&q=80",
+    "E008": "https://images.unsplash.com/photo-1431324155629-1a6deb1dec8d?w=600&q=80"
+  };
+
+  const categoryEmojis = { movie:"🎬", concert:"🎵", sports:"🏆", cultural:"🎭" };
+
+  // ── Render ────────────────────────────────────────────────
+  function getMinPrice(eventId) {
+    const types = getTicketTypesByEvent(eventId);
+    if (!types.length) return 0;
+    return Math.min(...types.map(t => t.ticketPrice));
+  }
+
+  function renderEvents() {
+    let list = [...events];
+
+    // Filter
+    if (activeCategory !== "all") list = list.filter(e => e.category === activeCategory);
+    if (activeCity !== "all") {
+      list = list.filter(e => {
+        const v = getVenueById(e.venueId);
+        return v && v.city === activeCity;
+      });
+    }
+    if (activeSearch.trim()) {
+      const q = activeSearch.trim().toLowerCase();
+      list = list.filter(e =>
+        e.eventName.toLowerCase().includes(q) ||
+        e.eventType.toLowerCase().includes(q) ||
+        e.description.toLowerCase().includes(q) ||
+        (e.tags || []).some(t => t.toLowerCase().includes(q))
+      );
+    }
+
+    // Sort
+    if (activeSort === "price-asc") list.sort((a,b) => getMinPrice(a.eventId) - getMinPrice(b.eventId));
+    else if (activeSort === "price-desc") list.sort((a,b) => getMinPrice(b.eventId) - getMinPrice(a.eventId));
+    else if (activeSort === "rating") list.sort((a,b) => b.rating - a.rating);
+    else if (activeSort === "date") list.sort((a,b) => {
+      const sa = getSchedulesByEvent(a.eventId)[0];
+      const sb = getSchedulesByEvent(b.eventId)[0];
+      return (sa?.date || "").localeCompare(sb?.date || "");
+    });
+    else list.sort((a,b) => (b.featured ? 1:0) - (a.featured ? 1:0));
+
+    document.getElementById("result-count").textContent = list.length;
+
+    const grid = document.getElementById("events-grid");
+    const noR = document.getElementById("no-results");
+
+    if (!list.length) {
+      grid.innerHTML = "";
+      noR.classList.remove("hidden");
+      return;
+    }
+    noR.classList.add("hidden");
+
+    grid.innerHTML = list.map(ev => {
+      const venue = getVenueById(ev.venueId);
+      const schedList = getSchedulesByEvent(ev.eventId);
+      const nextDate = schedList[0]?.date;
+      const minPrice = getMinPrice(ev.eventId);
+      const imgSrc = eventImages[ev.eventId] || "";
+      const emoji = categoryEmojis[ev.category] || "🎟";
+
+      return `
+        <div class="event-card" onclick="goToEvent('${ev.eventId}')">
+          <div class="event-card-image">
+            ${imgSrc
+              ? `<img src="${imgSrc}" alt="${escHtml(ev.eventName)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                 <div class="event-card-image-placeholder" style="display:none;">${emoji}</div>`
+              : `<div class="event-card-image-placeholder">${emoji}</div>`
+            }
+            <div class="event-card-badge">${categoryBadge(ev.eventType)}</div>
+            ${ev.featured ? '<div class="event-card-featured">⭐ Featured</div>' : ""}
+          </div>
+          <div class="event-card-body">
+            <h3 class="event-card-title">${escHtml(ev.eventName)}</h3>
+            <div class="event-card-meta">
+              <span>📅 ${nextDate ? formatDateShort(nextDate) : "TBA"}</span>
+              <span>📍 ${venue ? escHtml(venue.city) : "—"}</span>
+              <span>⏱ ${ev.duration}</span>
+            </div>
+            <p class="event-card-description">${escHtml(ev.description)}</p>
+            <div class="event-card-footer">
+              <div class="event-card-price">
+                From<strong>${formatCurrency(minPrice)}</strong>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                ${renderStars(ev.rating)}
+                <button class="btn btn-primary btn-sm" onclick="event.stopPropagation();goToEvent('${ev.eventId}')">Book Now</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  function goToEvent(id) {
+    window.location.href = `pages/event-details.html?eventId=${id}`;
+  }
+
+  function filterByCategory(cat, el) {
+    activeCategory = cat;
+    document.querySelectorAll(".filter-tab").forEach(t => t.classList.remove("active"));
+    el.classList.add("active");
+    const headings = { all:"All Events", movie:"Movies", concert:"Concerts", sports:"Sports Events", cultural:"Cultural Programs" };
+    document.getElementById("section-heading").textContent = headings[cat] || "Events";
+    renderEvents();
+  }
+
+  function filterByCity(city, el) {
+    activeCity = city;
+    document.querySelectorAll(".city-chip").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    renderEvents();
+  }
+
+  function handleSearch(val) {
+    activeSearch = val;
+    renderEvents();
+  }
+
+  function sortEvents(val) {
+    activeSort = val;
+    renderEvents();
+  }
+
+  function resetFilters() {
+    activeCategory = "all"; activeCity = "all"; activeSearch = ""; activeSort = "featured";
+    document.getElementById("hero-search").value = "";
+    document.querySelectorAll(".filter-tab").forEach((t,i) => t.classList.toggle("active", i===0));
+    document.querySelectorAll(".city-chip").forEach((c,i) => c.classList.toggle("active", i===0));
+    document.querySelector("select").value = "featured";
+    renderEvents();
+  }
+
+  // ── Notifications Panel ────────────────────────────────────
+  function toggleNotifPanel() {
+    notifPanelOpen = !notifPanelOpen;
+    document.getElementById("notif-panel").style.display = notifPanelOpen ? "block" : "none";
+    if (notifPanelOpen) renderNotifList();
+  }
+
+  function renderNotifList() {
+    const list = document.getElementById("notif-list");
+    const all = [...notifications].reverse();
+    if (!all.length) {
+      list.innerHTML = `<div style="padding:32px;text-align:center;color:var(--muted);font-size:.88rem;">No notifications yet.</div>`;
+      return;
+    }
+    list.innerHTML = all.map(n => `
+      <div style="padding:12px 20px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start;${n.read?'opacity:.6':''}">
+        <span style="font-size:1.2rem;">${n.type==='success'?'✅':n.type==='error'?'❌':n.type==='warning'?'⚠️':'ℹ️'}</span>
+        <div>
+          <p style="font-size:.88rem;font-weight:600;margin-bottom:2px;">${escHtml(n.message)}</p>
+          <p style="font-size:.75rem;color:var(--muted);">${formatDateTime(n.timestamp)}</p>
+        </div>
+      </div>`).join("");
+    notifications.forEach(n => n.read = true);
+    updateNotifBell();
+  }
+
+  function clearNotifications() {
+    notifications.length = 0;
+    AppState.notifications = [];
+    renderNotifList();
+    updateNotifBell();
+  }
+
+  // Close panel on outside click
+  document.addEventListener("click", e => {
+    const panel = document.getElementById("notif-panel");
+    const bell = document.querySelector(".nav-notif");
+    if (notifPanelOpen && !panel.contains(e.target) && !bell.contains(e.target)) {
+      notifPanelOpen = false;
+      panel.style.display = "none";
+    }
+  });
+
+  // ── Init ──────────────────────────────────────────────────
+  renderEvents();
+  updateNotifBell();
+</script>
+</body>
+</html>
